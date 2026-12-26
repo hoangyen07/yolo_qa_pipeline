@@ -73,10 +73,30 @@ The false positive has the highest score of the three, so no confidence threshol
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python src/predict_one.py path/to/image.jpg
+python -m src.inference path/to/image.jpg
+pytest
 ```
 
 The annotated image is saved to `result/`.
+
+## Project structure
+
+```text
+├── assets/
+│   ├── models/         # Model weights (not committed)
+│   ├── datasets/       # COCO128 (not committed) and the golden set
+│   └── images/         # Sample images
+├── config/             # Pipeline settings
+├── src/                # Inference and evaluation code
+├── tests/
+│   ├── unit/           # Metric logic
+│   ├── data/           # Label and dataset checks
+│   ├── functional/     # Model loads and returns valid output
+│   ├── quality/        # Accuracy against the baseline
+│   ├── robustness/     # Difficult or unusual inputs
+│   └── perf/           # Latency, FPS and memory
+└── docs/
+```
 
 ## Roadmap
 
@@ -99,6 +119,6 @@ The annotated image is saved to `result/`.
 
 ## Tech stack
 
-**In use:** Python, PyTorch, Ultralytics YOLO26
+**In use:** Python, PyTorch, Ultralytics YOLO26, pytest
 
-**Planned:** pytest, psutil, Docker, GitHub Actions, ONNX
+**Planned:** psutil, Docker, GitHub Actions, ONNX
