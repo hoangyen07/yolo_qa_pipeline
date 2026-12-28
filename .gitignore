@@ -4,5 +4,6 @@ __pycache__/
 .DS_Store
 
 *.pt
-assets/datasets/
+assets/datasets/coco128/
+assets/datasets/samples/FP_image.png
 runs/

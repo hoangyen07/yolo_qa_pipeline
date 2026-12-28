@@ -73,19 +73,18 @@ The false positive has the highest score of the three, so no confidence threshol
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m src.inference path/to/image.jpg
 pytest
 ```
-
-The annotated image is saved to `result/`.
 
 ## Project structure
 
 ```text
 ├── assets/
 │   ├── models/         # Model weights (not committed)
-│   ├── datasets/       # COCO128 (not committed) and the golden set
-│   └── images/         # Sample images
+│   └── datasets/
+│       ├── coco128/    # Full COCO128 set (not committed)
+│       ├── golden/     # Reviewed golden set
+│       └── samples/    # Sample images for functional tests
 ├── config/             # Pipeline settings
 ├── src/                # Inference and evaluation code
 ├── tests/
