@@ -46,14 +46,14 @@ def calculate_iou(
     iy2 = min(ay2, by2)
 
     # Calculate intersection area
-    inter = max(0, ix2 - ix1) * max(0, iy2 - iy1)
+    intersection_area = max(0, ix2 - ix1) * max(0, iy2 - iy1)
 
     # Calculate individual box areas
     area_a = (ax2 - ax1) * (ay2 - ay1)
     area_b = (bx2 - bx1) * (by2 - by1)
 
     # Calculate union area
-    union = area_a + area_b - inter
+    union_area = area_a + area_b - intersection_area
 
     # Return IoU score
-    return inter / union
+    return intersection_area / union_area
