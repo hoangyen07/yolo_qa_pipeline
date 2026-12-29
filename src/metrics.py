@@ -1,15 +1,20 @@
+import math
 from collections.abc import Sequence
+
 
 def _validate_box(box: Sequence[float]) -> None:
     if len(box) != 4:
         raise ValueError(f"Expected 4 coordinates, got {len(box)}")
 
+    if not all(math.isfinite(value) for value in box):
+        raise ValueError(f"Expected finite coordinates, got {box}")
+
     x1, y1, x2, y2 = box
 
     if x2 <= x1 or y2 <= y1:
         raise ValueError(f"Expected x2 > x1 and y2 > y1, got {box}")
-    
-    
+
+
 def calculate_iou(
     box_a: Sequence[float],
     box_b: Sequence[float],
@@ -30,16 +35,16 @@ def calculate_iou(
     # Validate bounding boxes
     _validate_box(box_a)
     _validate_box(box_b)
-    
+
     # Calculate intersection coordinates
     ax1, ay1, ax2, ay2 = box_a
     bx1, by1, bx2, by2 = box_b
-    
+
     ix1 = max(ax1, bx1)
     iy1 = max(ay1, by1)
     ix2 = min(ax2, bx2)
     iy2 = min(ay2, by2)
-    
+
     # Calculate intersection area
     inter = max(0, ix2 - ix1) * max(0, iy2 - iy1)
 
