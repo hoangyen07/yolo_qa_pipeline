@@ -25,6 +25,7 @@ IOU_CASES = [
 ]
 
 
+@pytest.mark.parametrize("invalid_position", ["first", "second"])
 @pytest.mark.parametrize("invalid_box, message", [
     pytest.param((0, 0, 10), "4 coordinates", id="missing_coordinate"),
     pytest.param((0, 0, 10, 10, 10), "4 coordinates", id="extra_coordinate"),
@@ -36,12 +37,14 @@ IOU_CASES = [
     pytest.param((0, 0, math.inf, 10), "finite", id="positive_infinity"),
     pytest.param((-math.inf, 0, 10, 10), "finite", id="negative_infinity"),
 ])
-def test_invalid_box_raises_error(invalid_box, message):
-    with pytest.raises(ValueError, match=message):
-        calculate_iou(invalid_box, VALID_BOX)
+def test_invalid_box_raises_error(invalid_box, message, invalid_position):
+    if invalid_position == "first":
+        boxes = (invalid_box, VALID_BOX)
+    else:
+        boxes = (VALID_BOX, invalid_box)
 
     with pytest.raises(ValueError, match=message):
-        calculate_iou(VALID_BOX, invalid_box)
+        calculate_iou(*boxes)
 
 
 @pytest.mark.parametrize("box_a, box_b, expected", IOU_CASES)
