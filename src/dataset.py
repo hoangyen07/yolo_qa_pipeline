@@ -1,0 +1,79 @@
+"""Validation for a dataset folder described by a manifest.json file."""
+import hashlib
+import json
+from pathlib import Path
+
+from PIL import Image
+
+from src.labels import find_label_errors, parse_labels
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def load_manifest(root: Path) -> dict:
+    return json.loads((root / "manifest.json").read_text())
+
+
+def find_image_error(path: Path) -> str | None:
+    """Return a message if the file cannot be decoded as an image."""
+    try:
+        with Image.open(path) as image:
+            image.load()
+    except (OSError, SyntaxError) as error:
+        return f"unreadable image ({type(error).__name__})"
+    return None
+
+
+def find_dataset_errors(root: Path, check_images: bool = True) -> list[str]:
+    """
+    Compare a dataset folder with its manifest.
+
+    Args:
+        root: Folder with manifest.json, labels/ and images/.
+        check_images: Set to False when the images have not been fetched.
+
+    Returns:
+        One message per problem, or an empty list if the dataset is valid.
+    """
+    entries = load_manifest(root)["images"]
+    ids = [entry["id"] for entry in entries]
+    errors = [f"{i}: listed twice in manifest" for i in set(ids) if ids.count(i) > 1]
+
+    errors += _find_file_set_errors(root / "labels", ".txt", set(ids))
+    if check_images:
+        errors += _find_file_set_errors(root / "images", ".jpg", set(ids))
+
+    for entry in entries:
+        label = root / "labels" / f"{entry['id']}.txt"
+        if label.exists():
+            errors += _find_label_file_errors(label, entry)
+
+        image = root / "images" / f"{entry['id']}.jpg"
+        if check_images and image.exists():
+            problem = find_image_error(image)
+            if problem is None and file_sha256(image) != entry["image_sha256"]:
+                problem = "image does not match manifest checksum"
+            if problem is not None:
+                errors.append(f"{image.name}: {problem}")
+
+    return sorted(errors)
+
+
+def _find_file_set_errors(folder: Path, suffix: str, ids: set[str]) -> list[str]:
+    expected = {f"{i}{suffix}" for i in ids}
+    actual = {p.name for p in folder.iterdir()} if folder.exists() else set()
+    return [f"{name}: missing file" for name in expected - actual] + [
+        f"{name}: not listed in manifest" for name in actual - expected
+    ]
+
+
+def _find_label_file_errors(path: Path, entry: dict) -> list[str]:
+    text = path.read_text()
+    problems = find_label_errors(text)
+    if not problems and len(parse_labels(text)) != entry["objects"]:
+        problems.append(f"expected {entry['objects']} objects")
+    if file_sha256(path) != entry["label_sha256"]:
+        problems.append("label does not match manifest checksum")
+    return [f"{path.name}: {problem}" for problem in problems]

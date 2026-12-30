@@ -73,6 +73,7 @@ The false positive has the highest score of the three, so no confidence threshol
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+python -m scripts.prepare_golden  # fetch the golden images
 pytest
 ```
 
@@ -102,7 +103,7 @@ pytest
 **Evaluation**
 - [x] Single-image inference with pinned dependencies
 - [x] IoU, box matching, precision and recall, with unit tests
-- [ ] Golden dataset with labelling rules, version and checksum
+- [x] Golden dataset with labelling rules, version and checksum
 - [ ] Label validation and mAP regression tests
 
 **Automation**

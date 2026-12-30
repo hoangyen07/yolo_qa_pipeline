@@ -5,6 +5,8 @@ __pycache__/
 
 *.pt
 assets/datasets/coco128/
+assets/datasets/golden/images/
 assets/datasets/samples/FP_image.png
 runs/
 logs/
+artifacts/
