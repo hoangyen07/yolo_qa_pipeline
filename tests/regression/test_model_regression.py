@@ -1,0 +1,22 @@
+"""Compare the model's COCO128 scores with the stored baseline."""
+import pytest
+
+from src.quality_gate import check_quality
+
+pytestmark = pytest.mark.regression
+
+
+def test_model_has_not_regressed(report, baseline, thresholds):
+    assert check_quality(report, baseline, thresholds) == []
+
+
+def test_baseline_uses_the_same_settings(report, baseline):
+    """A changed setting needs a new baseline, even if the scores still pass."""
+    assert report["settings"] == baseline["settings"]
+
+
+def test_gate_detects_a_degraded_model(degraded_report, baseline, thresholds):
+    """The gate is only useful if a worse model actually fails it."""
+    failures = check_quality(degraded_report, baseline, thresholds)
+
+    assert len(failures) == len(thresholds["max_drop"])
