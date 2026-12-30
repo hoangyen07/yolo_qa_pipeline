@@ -34,6 +34,7 @@ def test_recall_values(tp, fn, expected):
     pytest.param(1.0, 2 / 3, 0.8, id="recall_lower"),
     pytest.param(1.0, 0.0, 0.0, id="zero_recall"),
     pytest.param(0.0, 0.0, 0.0, id="both_zero"),
+    pytest.param(0.0, 1.0, 0.0, id="zero_precision"),
 ])
 def test_f1_values(precision, recall, expected):
     assert calculate_f1(precision, recall) == pytest.approx(expected)
@@ -60,6 +61,8 @@ def test_recall_rejects_negative_count(tp, fn):
 @pytest.mark.parametrize("precision, recall", [
     pytest.param(1.2, 0.5, id="precision_above_one"),
     pytest.param(0.5, -0.1, id="negative_recall"),
+    pytest.param(-0.1, 0.5, id="negative_precision"),
+    pytest.param(0.5, 1.2, id="recall_above_one"),
     pytest.param(float("nan"), 0.5, id="nan"),
     pytest.param(0.5, float("nan"), id="nan_recall"),
     pytest.param(float("inf"), 0.5, id="infinite_precision"),
