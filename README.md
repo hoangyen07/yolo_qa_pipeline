@@ -6,7 +6,7 @@ A change to a detection model can pass every unit test and still make the model 
 
 **Target:** a pass/fail verdict with a metrics report on every PR, in 4 minutes or less.
 
-> **Status: in development.** Single-image inference and the core detection metrics work today. The components below are the target design; the [roadmap](#roadmap) shows what is built.
+> **Status: in development.** Inference, detection metrics, dataset checks and the accuracy gate run locally today. The components below are the target design; the [roadmap](#roadmap) shows what is built.
 
 ## How it works
 
@@ -77,22 +77,31 @@ python -m scripts.prepare_golden  # fetch the golden images
 pytest
 ```
 
+Compare the model with its accuracy baseline:
+
+```bash
+python -m scripts.evaluate_model              # exits with 1 if accuracy regressed
+python -m scripts.evaluate_model --imgsz 160  # deliberate regression, must fail
+```
+
 ## Project structure
 
 ```text
 ├── assets/
 │   ├── models/         # Model weights (not committed)
 │   └── datasets/
-│       ├── coco128/    # Full COCO128 set (not committed)
 │       ├── golden/     # Reviewed golden set
 │       └── samples/    # Sample images for functional tests
-├── config/             # Pipeline settings
-├── src/                # Inference and evaluation code
+├── baselines/          # Accepted scores for each dataset
+├── configs/            # Quality thresholds
+├── scripts/            # Model evaluation and dataset preparation
+├── src/                # Inference, metrics, data checks and quality gate
 ├── tests/
 │   ├── unit/           # Metric logic
 │   ├── data/           # Label and dataset checks
 │   ├── functional/     # Model loads and returns valid output
-│   ├── quality/        # Accuracy against the baseline
+│   ├── integrations/   # Prediction, matching and metrics together
+│   ├── regression/     # Accuracy against the baseline
 │   ├── robustness/     # Difficult or unusual inputs
 │   └── perf/           # Latency, FPS and memory
 └── docs/
@@ -104,7 +113,7 @@ pytest
 - [x] Single-image inference with pinned dependencies
 - [x] IoU, box matching, precision and recall, with unit tests
 - [x] Golden dataset with labelling rules, version and checksum
-- [ ] Label validation and mAP regression tests
+- [x] Label validation and mAP regression tests
 
 **Automation**
 - [ ] Latency, FPS, CPU and RAM benchmarks with a JSON report
