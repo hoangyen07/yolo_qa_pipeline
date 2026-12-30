@@ -6,7 +6,7 @@ A change to a detection model can pass every unit test and still make the model 
 
 **Target:** a pass/fail verdict with a metrics report on every PR, in 4 minutes or less.
 
-> **Status: in development.** Single-image inference works today. The components below are the target design; the [roadmap](#roadmap) shows what is built.
+> **Status: in development.** Single-image inference and the core detection metrics work today. The components below are the target design; the [roadmap](#roadmap) shows what is built.
 
 ## How it works
 
@@ -58,7 +58,7 @@ The golden set deliberately includes small objects, crowded scenes, occlusion an
 
 ## Example: a confident mistake
 
-On a test photo of a car, a woman and a marble statue, `yolo26n` at `conf=0.25` returned:
+On a test photo of a car, a woman and a marble statue, `yolo26n` at `conf=0.7` returned:
 
 | Detection | Confidence | Correct? |
 |---|---|---|
@@ -101,7 +101,7 @@ pytest
 
 **Evaluation**
 - [x] Single-image inference with pinned dependencies
-- [ ] IoU, box matching, precision and recall, with unit tests
+- [x] IoU, box matching, precision and recall, with unit tests
 - [ ] Golden dataset with labelling rules, version and checksum
 - [ ] Label validation and mAP regression tests
 
