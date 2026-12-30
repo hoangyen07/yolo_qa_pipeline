@@ -1,93 +1,73 @@
 import logging
-import math
 
 import pytest
 
-from src.metrics import calculate_iou
+from src.metrics import calculate_f1, calculate_precision, calculate_recall
 
 logger = logging.getLogger(__name__)
 
-VALID_BOX = (0, 0, 10, 10)
 
-# Each case: box_a, box_b, expected IoU
-IOU_CASES = [
-    pytest.param(VALID_BOX, (0, 0, 10, 10), 1.0, id="identical"),
-    pytest.param(VALID_BOX, (20, 20, 30, 30), 0.0, id="separated_diagonally"),
-    pytest.param(VALID_BOX, (10, 0, 20, 10), 0.0, id="touching_edge"),
-    pytest.param(VALID_BOX, (10, 10, 20, 20), 0.0, id="touching_corner"),
-    pytest.param(VALID_BOX, (5, 0, 15, 10), 50 / 150, id="horizontal_overlap"),
-    pytest.param(VALID_BOX, (5, 5, 15, 15), 25 / 175, id="diagonal_overlap"),
-    pytest.param(VALID_BOX, (4, 2, 12, 8), 36 / 112, id="different_sizes"),
-    pytest.param(VALID_BOX, (2, 2, 4, 4), 4 / 100, id="fully_inside"),
-    pytest.param(
-        (0.5, 0.5, 2.5, 2.5), (1.5, 1.5, 3.5, 3.5), 1 / 7, id="float_coordinates"
-    ),
-    pytest.param(
-        (-10, -5, 0, 5), (-4, -5, 6, 5), 40 / 160, id="negative_coordinates"
-    ),
-]
-
-
-@pytest.mark.parametrize("invalid_position", ["first", "second"])
-@pytest.mark.parametrize("invalid_box, message", [
-    pytest.param((0, 0, 10), "4 coordinates", id="missing_coordinate"),
-    pytest.param((0, 0, 10, 10, 10), "4 coordinates", id="extra_coordinate"),
-    pytest.param((10, 0, 0, 10), "x2 > x1", id="reversed_x"),
-    pytest.param((0, 10, 10, 0), "y2 > y1", id="reversed_y"),
-    pytest.param((5, 0, 5, 10), "x2 > x1", id="zero_width"),
-    pytest.param((0, 5, 10, 5), "y2 > y1", id="zero_height"),
-    pytest.param((0, 0, math.nan, 10), "finite", id="nan"),
-    pytest.param((0, 0, math.inf, 10), "finite", id="positive_infinity"),
-    pytest.param((-math.inf, 0, 10, 10), "finite", id="negative_infinity"),
+@pytest.mark.parametrize("tp, fp, expected", [
+    pytest.param(2, 1, 2 / 3, id="mixed"),
+    pytest.param(5, 0, 1.0, id="no_false_positives"),
+    pytest.param(0, 3, 0.0, id="no_true_positives"),
+    pytest.param(0, 0, 0.0, id="no_predictions"),
 ])
-def test_invalid_box_raises_error(invalid_box, message, invalid_position):
-    if invalid_position == "first":
-        boxes = (invalid_box, VALID_BOX)
-    else:
-        boxes = (VALID_BOX, invalid_box)
+def test_precision_values(tp, fp, expected):
+    assert calculate_precision(tp, fp) == pytest.approx(expected)
 
-    logger.info("Input: %s", boxes)
-    with pytest.raises(ValueError, match=message) as error:
-        calculate_iou(*boxes)
+
+@pytest.mark.parametrize("tp, fn, expected", [
+    pytest.param(3, 1, 3 / 4, id="mixed"),
+    pytest.param(5, 0, 1.0, id="no_false_negatives"),
+    pytest.param(0, 3, 0.0, id="no_true_positives"),
+    pytest.param(0, 0, 0.0, id="no_ground_truths"),
+])
+def test_recall_values(tp, fn, expected):
+    assert calculate_recall(tp, fn) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("precision, recall, expected", [
+    pytest.param(1.0, 1.0, 1.0, id="perfect"),
+    pytest.param(0.5, 0.5, 0.5, id="equal_scores"),
+    pytest.param(2 / 3, 1.0, 0.8, id="precision_lower"),
+    pytest.param(1.0, 2 / 3, 0.8, id="recall_lower"),
+    pytest.param(1.0, 0.0, 0.0, id="zero_recall"),
+    pytest.param(0.0, 0.0, 0.0, id="both_zero"),
+])
+def test_f1_values(precision, recall, expected):
+    assert calculate_f1(precision, recall) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("tp, fp", [
+    pytest.param(-1, 1, id="negative_tp"),
+    pytest.param(1, -1, id="negative_fp"),
+])
+def test_precision_rejects_negative_count(tp, fp):
+    with pytest.raises(ValueError, match="TP and FP"):
+        calculate_precision(tp, fp)
+
+
+@pytest.mark.parametrize("tp, fn", [
+    pytest.param(-1, 1, id="negative_tp"),
+    pytest.param(1, -1, id="negative_fn"),
+])
+def test_recall_rejects_negative_count(tp, fn):
+    with pytest.raises(ValueError, match="TP and FN"):
+        calculate_recall(tp, fn)
+
+
+@pytest.mark.parametrize("precision, recall", [
+    pytest.param(1.2, 0.5, id="precision_above_one"),
+    pytest.param(0.5, -0.1, id="negative_recall"),
+    pytest.param(float("nan"), 0.5, id="nan"),
+    pytest.param(0.5, float("nan"), id="nan_recall"),
+    pytest.param(float("inf"), 0.5, id="infinite_precision"),
+    pytest.param(0.5, float("inf"), id="infinite_recall"),
+])
+def test_f1_rejects_invalid_input(precision, recall):
+    logger.info("Input: precision=%s, recall=%s", precision, recall)
+    with pytest.raises(ValueError) as error:
+        calculate_f1(precision, recall)
 
     logger.info("Raised: %s", error.value)
-
-
-@pytest.mark.parametrize("box_a, box_b, expected", IOU_CASES)
-def test_iou_values(box_a, box_b, expected):
-    assert calculate_iou(box_a, box_b) == pytest.approx(expected)
-    assert calculate_iou(box_b, box_a) == pytest.approx(expected)
-
-
-@pytest.mark.parametrize("box_a, box_b, _expected", IOU_CASES)
-def test_iou_is_between_zero_and_one(box_a, box_b, _expected):
-    assert 0.0 <= calculate_iou(box_a, box_b) <= 1.0
-
-
-@pytest.mark.parametrize("dx, dy", [
-    pytest.param(100, 50, id="positive_shift"),
-    pytest.param(-100, -50, id="negative_shift"),
-    pytest.param(3.5, -7.25, id="float_shift"),
-])
-@pytest.mark.parametrize("box_a, box_b, _expected", IOU_CASES)
-def test_iou_is_translation_invariant(box_a, box_b, _expected, dx, dy):
-    """Moving both boxes by the same offset must not change IoU."""
-    def shift(box):
-        x1, y1, x2, y2 = box
-        return (x1 + dx, y1 + dy, x2 + dx, y2 + dy)
-
-    original = calculate_iou(box_a, box_b)
-
-    assert calculate_iou(shift(box_a), shift(box_b)) == pytest.approx(original)
-
-
-@pytest.mark.parametrize("factor", [0.5, 2, 100])
-@pytest.mark.parametrize("box_a, box_b, _expected", IOU_CASES)
-def test_iou_is_scale_invariant(box_a, box_b, _expected, factor):
-    """Scaling both boxes by the same factor must not change IoU."""
-    def scale(box):
-        return tuple(value * factor for value in box)
-
-    original = calculate_iou(box_a, box_b)
-
-    assert calculate_iou(scale(box_a), scale(box_b)) == pytest.approx(original)

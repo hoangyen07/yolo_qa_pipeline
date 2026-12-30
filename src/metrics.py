@@ -57,3 +57,82 @@ def calculate_iou(
 
     # Return IoU score
     return intersection_area / union_area
+
+
+def calculate_precision(tp: int, fp: int) -> float:
+    """
+    Calculate precision.
+
+    Args:
+        tp: Number of true positives.
+        fp: Number of false positives.
+
+    Returns:
+        Precision score between 0.0 and 1.0.
+        Returns 0.0 when there are no predictions.
+
+    Raises:
+        ValueError: If tp or fp is negative.
+    """
+    if tp < 0 or fp < 0:
+        raise ValueError("TP and FP must be non-negative")
+
+    denominator = tp + fp
+
+    if denominator == 0:
+        return 0.0
+
+    return tp / denominator
+
+
+def calculate_recall(tp: int, fn: int) -> float:
+    """
+    Calculate recall.
+
+    Args:
+        tp: Number of true positives.
+        fn: Number of false negatives.
+
+    Returns:
+        Recall score between 0.0 and 1.0.
+        Returns 0.0 when there are no ground truths.
+
+    Raises:
+        ValueError: If tp or fn is negative.
+    """
+    if tp < 0 or fn < 0:
+        raise ValueError("TP and FN must be non-negative")
+
+    denominator = tp + fn
+    if denominator == 0:
+        return 0.0
+
+    return tp / denominator
+
+
+def calculate_f1(
+    precision: float,
+    recall: float,
+) -> float:
+    """
+    Calculate F1 score, the harmonic mean of precision and recall.
+
+    Args:
+        precision: Precision score between 0.0 and 1.0.
+        recall: Recall score between 0.0 and 1.0.
+
+    Returns:
+        F1 score between 0.0 and 1.0.
+        Returns 0.0 when precision and recall are both 0.0.
+
+    Raises:
+        ValueError: If precision or recall is outside [0, 1].
+    """
+    if not (0 <= precision <= 1 and 0 <= recall <= 1):
+        raise ValueError("Precision and recall must be in range [0, 1]")
+
+    denominator = precision + recall
+    if denominator == 0:
+        return 0.0
+
+    return 2 * precision * recall / denominator
