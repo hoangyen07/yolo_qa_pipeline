@@ -1,8 +1,11 @@
+import logging
 import math
 
 import pytest
 
 from src.metrics import calculate_iou
+
+logger = logging.getLogger(__name__)
 
 VALID_BOX = (0, 0, 10, 10)
 
@@ -43,8 +46,11 @@ def test_invalid_box_raises_error(invalid_box, message, invalid_position):
     else:
         boxes = (VALID_BOX, invalid_box)
 
-    with pytest.raises(ValueError, match=message):
+    logger.info("Input: %s", boxes)
+    with pytest.raises(ValueError, match=message) as error:
         calculate_iou(*boxes)
+
+    logger.info("Raised: %s", error.value)
 
 
 @pytest.mark.parametrize("box_a, box_b, expected", IOU_CASES)

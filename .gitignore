@@ -7,3 +7,4 @@ __pycache__/
 assets/datasets/coco128/
 assets/datasets/samples/FP_image.png
 runs/
+logs/
