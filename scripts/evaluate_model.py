@@ -19,6 +19,7 @@ from pathlib import Path
 import torch
 import ultralytics
 from ultralytics.data.utils import check_det_dataset
+from ultralytics.utils.metrics import smooth
 
 from src.artifacts import ArtifactError, calculate_sha256, verify_dataset
 from src.class_metrics import extract_class_metrics
@@ -127,6 +128,8 @@ def evaluate(
             project=str(output_dir),
             name=dataset,
         )
+    # Precision and recall are those at the confidence with the best smoothed mean F1
+    best = smooth(results.box.f1_curve.mean(0), 0.1).argmax()
     return {
         "model": {"name": model_path.name, "sha256": calculate_sha256(model_path)},
         **dataset_info,
@@ -141,6 +144,7 @@ def evaluate(
             "map50": round(float(results.box.map50), 6),
             "map50_95": round(float(results.box.map), 6),
         },
+        "best_confidence": round(float(results.box.px[best]), 6),
         "classes": extract_class_metrics(results),
     }
 

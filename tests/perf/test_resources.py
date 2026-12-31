@@ -7,7 +7,7 @@ import pytest
 from src.benchmark import find_limit_violations
 from src.resource_monitor import MEGABYTE, ResourceMonitor
 
-pytestmark = pytest.mark.perf
+pytestmark = [pytest.mark.nightly, pytest.mark.perf]
 
 
 @pytest.fixture

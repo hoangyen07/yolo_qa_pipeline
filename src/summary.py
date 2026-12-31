@@ -30,7 +30,28 @@ def build_summary(report: dict) -> str:
 
     for evaluation in report["evaluations"]:
         lines += _describe_evaluation(evaluation, report["thresholds"])
+    if report.get("scenarios"):
+        lines += _describe_scenarios(report["scenarios"])
     return "\n".join(lines)
+
+
+def _describe_scenarios(scenarios: dict) -> list[str]:
+    if "scores" not in scenarios:  # the scores were unusable; see the problems
+        return []
+    lines = [
+        "### Critical scenarios: golden",
+        "",
+        "| Scenario | Images | Objects | Baseline recall | Current recall "
+        "| False positives | Status |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name, scores in scenarios["scores"].items():
+        lines.append(
+            f"| {name} | {scores['images']} | {scores['objects']} "
+            f"| {_score(scores['baseline_recall'])} | {_score(scores['recall'])} "
+            f"| {scores['false_positives']} | {scores['status']} |"
+        )
+    return [*lines, ""]
 
 
 def _describe_evaluation(evaluation: dict, thresholds: dict) -> list[str]:

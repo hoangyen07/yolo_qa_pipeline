@@ -1,22 +1,15 @@
-import logging
 import os
 from pathlib import Path
 
 import pytest
 
-from scripts.evaluate_model import (
-    DATASETS,
-    baseline_path,
-    evaluate,
-)
+from scripts.evaluate_model import DATASETS, baseline_path
 from src.paths import GOLDEN_DIR, THRESHOLDS_PATH
 from src.quality_gate import load_json, save_json
 
-logger = logging.getLogger(__name__)
-
 
 @pytest.fixture(scope="session", params=[
-    pytest.param(name, marks=pytest.mark.smoke if name == "smoke" else ())
+    pytest.param(name, marks=pytest.mark.smoke if name == "smoke" else pytest.mark.full)
     for name in DATASETS
 ])
 def dataset(request):
@@ -37,20 +30,15 @@ def thresholds():
 
 
 @pytest.fixture(scope="session")
-def report(dataset, tmp_path_factory):
+def report(dataset, evaluate_once):
     """Scores of the current model with the default settings."""
-    result = evaluate(dataset, output_dir=tmp_path_factory.mktemp("evaluation"))
-    logger.info("%s, default settings: %s", dataset, result["metrics"])
+    result = evaluate_once(dataset)
     if "REPORT_DIR" in os.environ:  # set by run_tests.sh, used for summary.md
         save_json(Path(os.environ["REPORT_DIR"]) / f"metrics-{dataset}.json", result)
     return result
 
 
 @pytest.fixture(scope="session")
-def degraded_report(dataset, tmp_path_factory):
+def degraded_report(dataset, evaluate_once):
     """Scores made worse on purpose with a much smaller input size."""
-    result = evaluate(
-        dataset, imgsz=160, output_dir=tmp_path_factory.mktemp("degraded")
-    )
-    logger.info("%s, imgsz=160: %s", dataset, result["metrics"])
-    return result
+    return evaluate_once(dataset, imgsz=160)

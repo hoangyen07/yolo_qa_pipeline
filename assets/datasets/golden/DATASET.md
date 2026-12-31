@@ -34,7 +34,8 @@ rejected in review and replaced with images that restored the lost classes.
 | Small objects | 3 or more objects under 32×32 px | 18 |
 | Overlap | Two boxes with IoU of 0.3 or more | 19 |
 
-An image can meet several conditions.
+An image can meet several conditions. The model's recall is [checked for each of
+them](../../../docs/test_tiers.md#critical-scenarios).
 
 **Smoke set:** 16 of these images are marked `"smoke": true` in the manifest and
 run on every pull request. They cover 43 classes and each condition above, and
@@ -104,6 +105,7 @@ objects.
    ```bash
    python -m scripts.evaluate_model --dataset smoke --save-baseline --reason "what changed"
    python -m scripts.evaluate_model --dataset golden --save-baseline --reason "what changed"
+   python -m scripts.evaluate_scenarios --save-baseline --reason "what changed"
    ```
 
 ## Licence

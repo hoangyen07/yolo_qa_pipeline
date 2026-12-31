@@ -2,15 +2,17 @@
 
 pytest -m perf
 pytest -m stress
+pytest -m nightly
 """
 import logging
 import os
+from pathlib import Path
 
 import pytest
 
 from scripts.benchmark_model import run_benchmark
 from src.paths import PERFORMANCE_PATH
-from src.quality_gate import load_json
+from src.quality_gate import load_json, save_json
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +22,8 @@ def pytest_collection_modifyitems(config, items):
     expression = config.option.markexpr
     for item in items:
         for marker in ("perf", "stress"):
-            if item.get_closest_marker(marker) and marker not in expression:
+            selected = marker in expression or "nightly" in expression
+            if item.get_closest_marker(marker) and not selected:
                 item.add_marker(pytest.mark.skip(reason=f"run with: pytest -m {marker}"))
 
 
@@ -36,10 +39,16 @@ def performance_config():
     return load_json(PERFORMANCE_PATH)
 
 
+def save_report(name, report):
+    if "REPORT_DIR" in os.environ:  # set by run_tests.sh
+        save_json(Path(os.environ["REPORT_DIR"]) / f"performance-{name}.json", report)
+
+
 @pytest.fixture(scope="session")
 def benchmark_report(model, performance_config):
     report = run_benchmark(model, performance_config["benchmark"])
     logger.info("Benchmark: %s", report)
+    save_report("benchmark", report)
     return report
 
 
@@ -47,4 +56,5 @@ def benchmark_report(model, performance_config):
 def stress_report(model, performance_config):
     report = run_benchmark(model, performance_config["stress"])
     logger.info("Stress: %s", report)
+    save_report("stress", report)
     return report

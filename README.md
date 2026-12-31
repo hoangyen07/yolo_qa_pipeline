@@ -6,16 +6,16 @@ A change to a detection model can pass every unit test and still make the model 
 
 **Target:** a pass/fail verdict with a metrics report on every PR, in 4 minutes or less.
 
-> **Status: in development.** Every pull request runs the tests and the accuracy gate on the smoke set. The golden set, COCO128 and the speed tests still run on request only. The components below are the target design; the [roadmap](#roadmap) shows what is built.
+> **Status: in development.** Every pull request runs the tests and the accuracy gate, on more images if the change is risky. The speed tests run every night. The components below are the target design; the [roadmap](#roadmap) shows what is built.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    PR[Pull request] --> U[Unit tests]
+    PR[Low-risk<br/>pull request] --> U[Unit tests]
     PR --> S[Smoke set<br/>16 images]
-    M[Merge to main<br/>or full-test label] --> G[Golden set<br/>50 images]
-    N[Nightly] --> C[COCO128<br/>+ stress test]
+    M[Risky pull request<br/>or merge to main] --> G[Smoke + golden set<br/>+ COCO128]
+    N[Nightly] --> C[All of these<br/>+ speed and stress]
     S --> E[Evaluate and compare<br/>with the set's baseline]
     G --> E
     C --> E
@@ -31,11 +31,11 @@ Fast feedback on PRs, deeper checks where time matters less.
 
 | Tier | Data | Runs on |
 |---|---|---|
-| Smoke | 16 images drawn from the golden set | Every PR |
-| Golden | 50 COCO128 images with manually reviewed labels | Merge to `main`, or a PR labelled `full-test` |
-| Nightly | All 128 COCO128 images, plus a stress test | Every night |
+| Smoke | 16 images drawn from the golden set | Low-risk PRs, and as part of the other tiers |
+| Full | Smoke, plus 50 golden images with manually reviewed labels and all 128 COCO128 images | [Other PRs](docs/test_tiers.md#risk-based-selection) and pushes to `main` |
+| Nightly | Full, plus performance and stress tests | Every night |
 
-The golden set deliberately includes small objects, crowded scenes, occlusion and low light.
+The golden set deliberately includes small objects, crowded scenes, occlusion and low light. Recall in [each of these situations](docs/test_tiers.md#critical-scenarios) has its own check.
 
 ### What gets measured
 
@@ -94,8 +94,9 @@ python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must
 
 | Command | Runs |
 |---|---|
-| `./run_tests.sh` or `./run_tests.sh smoke` | Unit, data, functional and integration tests, and accuracy on the 16 smoke images |
-| `./run_tests.sh full` | Smoke, plus accuracy on the golden set and COCO128 |
+| `./run_tests.sh` or `./run_tests.sh smoke` | Unit, data and functional tests, and accuracy on the 16 smoke images |
+| `./run_tests.sh full` | Smoke, plus accuracy on the golden set and COCO128, and the critical scenarios |
+| `./run_tests.sh nightly` | Full, plus performance and stress |
 | `./run_tests.sh performance` | 100 inferences: latency, FPS, CPU and memory ([results](docs/performance.md)) |
 | `./run_tests.sh stress` | 60 seconds of constant load |
 
@@ -107,10 +108,10 @@ Exit codes: 0 passed, 1 tests or quality gate failed, or files or results are mi
 |---|---|
 | `summary.md` | Result, problems and score tables, for people |
 | `quality-report.json` | Scores, baselines, thresholds and gate result, for tools |
-| `smoke.xml` | Every test in JUnit format |
-| `smoke.log` | Log of the run |
+| `<suite>.xml` | Every test in JUnit format |
+| `<suite>.log` | Log of the run |
 
-For a pull request, the summary is posted as a comment and shown on the page of the workflow run ([example](https://github.com/hoangyen07/yolo_qa_pipeline/pull/5)). All files can be downloaded there as `smoke-reports`, for 14 days.
+For a pull request, the summary is posted as a comment and shown on the page of the workflow run ([example](https://github.com/hoangyen07/yolo_qa_pipeline/pull/5)). All files can be downloaded there as `quality-reports`, for 14 days.
 
 A run only passes if the reports prove it: missing, damaged or invalid scores fail the gate even when every test passed.
 
@@ -138,7 +139,7 @@ See [docs/docker.md](docs/docker.md) for a comparison of local and Docker result
 
 ### CI
 
-Every pull request to `main` builds the Docker image and runs the smoke suite, a required check on `main`. The whole job takes about 1.5 minutes, of which the suite takes 13 seconds. The scores are posted as a comment on the pull request.
+Every pull request to `main` builds the Docker image and runs the smoke or full suite, a required check on `main`. The whole job took about 1 minute with the smoke suite and 1.6 minutes with the full suite. The scores are posted as a comment on the pull request.
 
 The gate was tried on one valid change and two deliberately bad ones. GitHub blocked both bad ones from merging:
 
@@ -148,7 +149,7 @@ The gate was tried on one valid change and two deliberately bad ones. GitHub blo
 | [#2](https://github.com/hoangyen07/yolo_qa_pipeline/pull/2) | Adds a failing test | [Failed](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52918283930) |
 | [#3](https://github.com/hoangyen07/yolo_qa_pipeline/pull/3) | Lowers `imgsz` from 640 to 160 | [Failed](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52918331463) |
 
-To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) for the checks and limits, and [docs/caching.md](docs/caching.md) for how cached files are verified.
+To reproduce a result, run the suite shown in the comment, such as `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) for the checks and limits, and [docs/caching.md](docs/caching.md) for how cached files are verified.
 
 ## Project structure
 

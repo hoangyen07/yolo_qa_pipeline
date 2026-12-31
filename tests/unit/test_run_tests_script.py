@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from src.paths import PROJECT_ROOT
+from src.tiers import tier_expression
 
 # Records its arguments. Each of the three commands can be told to fail.
 FAKE_PYTHON = """#!/usr/bin/env bash
@@ -43,9 +44,10 @@ def run(tmp_path):
 
 
 @pytest.mark.parametrize("args, suite, markers", [
-    ([], "smoke", "smoke or not (regression or perf or stress)"),
-    (["smoke"], "smoke", "smoke or not (regression or perf or stress)"),
-    (["full"], "full", "not (perf or stress)"),
+    ([], "smoke", tier_expression("smoke")),
+    (["smoke"], "smoke", tier_expression("smoke")),
+    (["full"], "full", tier_expression("full")),
+    (["nightly"], "nightly", tier_expression("nightly")),
     (["performance"], "performance", "perf"),
     (["stress"], "stress", "stress"),
 ])
@@ -53,7 +55,7 @@ def test_suite_selects_tests_and_report(run, tmp_path, args, suite, markers):
     process, calls = run(*args)
 
     assert process.returncode == 0
-    assert markers in calls
+    assert calls[calls.index("-m", calls.index("pytest")) + 1] == markers
     assert f"--junitxml={tmp_path}/reports/{suite}.xml" in calls
 
 
@@ -66,7 +68,7 @@ def test_extra_options_reach_pytest(run):
     assert "--partial" in calls
 
 
-@pytest.mark.parametrize("suite", ["nightly", "Smoke", "", "-k"])
+@pytest.mark.parametrize("suite", ["weekly", "Smoke", "", "-k"])
 def test_unknown_suite_exits_with_2_and_runs_nothing(run, suite):
     process, calls = run(suite)
 
@@ -94,7 +96,10 @@ def test_failed_report_never_gives_a_green_run(run, pytest_code, expected):
 def test_results_of_an_earlier_run_are_removed(run, tmp_path):
     reports = tmp_path / "reports"
     reports.mkdir()
-    for name in ("smoke.xml", "metrics-smoke.json", "quality-report.json", "summary.md"):
+    for name in (
+        "smoke.xml", "metrics-smoke.json", "scenarios-golden.json",
+        "performance-stress.json", "quality-report.json", "summary.md",
+    ):
         (reports / name).touch()
 
     run("smoke")

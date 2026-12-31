@@ -57,6 +57,6 @@ One setting changes at a time. Each value is the median of three rounds of 100 c
 ## How it is tested
 
 - Warm-up calls are not measured. The first call after loading the model took about three times as long as later ones.
-- Performance tests are skipped unless `-m perf` or `-m stress` asks for them, and they refuse to run in parallel.
+- Performance tests are skipped unless `-m nightly`, `-m perf` or `-m stress` asks for them, and they refuse to run in parallel.
 - The gate itself is tested with an added delay and a deliberate memory leak.
 - Limits are in `configs/performance_thresholds.json`. They leave about twice the measured latency as headroom, so they catch large slowdowns only. Docker has [its own limits](docker.md#why-inference-is-slower-in-docker), and a CI runner needs them too.

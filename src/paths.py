@@ -10,6 +10,7 @@ ASSETS_MANIFEST_PATH = PROJECT_ROOT / "assets" / "assets_manifest.json"
 SAMPLE_IMAGE = PROJECT_ROOT / "assets" / "datasets" / "samples" / "bus.jpg"
 
 BASELINE_DIR = PROJECT_ROOT / "baselines"
+SCENARIO_BASELINE_PATH = BASELINE_DIR / "yolo26n_golden_scenarios.json"
 THRESHOLDS_PATH = PROJECT_ROOT / "configs" / "quality_thresholds.json"
 # Speed depends on the machine, so each environment can point to its own limits
 PERFORMANCE_PATH = PROJECT_ROOT / os.environ.get(

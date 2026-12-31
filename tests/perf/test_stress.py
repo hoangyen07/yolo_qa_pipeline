@@ -3,7 +3,7 @@ import pytest
 
 from src.benchmark import find_limit_violations
 
-pytestmark = pytest.mark.stress
+pytestmark = [pytest.mark.nightly, pytest.mark.stress]
 
 
 @pytest.fixture
