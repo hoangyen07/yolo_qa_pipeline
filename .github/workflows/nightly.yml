@@ -1,0 +1,50 @@
+name: Nightly quality check
+
+on:
+  schedule:
+    - cron: "17 18 * * *"  # 01:17 in Vietnam; scheduled runs always use main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nightly:
+    name: Nightly suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare the image, model and images
+        uses: ./.github/actions/prepare
+
+      - name: Run the nightly suite
+        timeout-minutes: 15
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD/assets/models:/app/assets/models:ro" \
+            -v "$PWD/assets/datasets/golden/images:/app/assets/datasets/golden/images:ro" \
+            -v "$PWD/datasets:/app/datasets" \
+            -v "$PWD/reports:/app/reports" \
+            yolo-qa nightly
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: nightly-reports
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Show the summary on the run page
+        if: ${{ !cancelled() && hashFiles('reports/summary.md') != '' }}
+        run: cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"

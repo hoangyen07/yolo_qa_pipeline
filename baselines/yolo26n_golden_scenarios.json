@@ -1,0 +1,47 @@
+{
+  "model": {
+    "name": "yolo26n.pt",
+    "source": "Ultralytics release assets v8.4.0",
+    "size_bytes": 5544453,
+    "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+  },
+  "dataset": "golden",
+  "dataset_fingerprint": "55c8e32e4f36e679eeb4dcb8dfa1cb6193ed97c47580c5f0d913715041655ba1",
+  "settings": {
+    "confidence": 0.25,
+    "iou": 0.5
+  },
+  "imgsz": 640,
+  "scenarios": {
+    "background": {
+      "images": 2,
+      "objects": 0,
+      "false_positives": 0,
+      "recall": null
+    },
+    "dark": {
+      "images": 6,
+      "objects": 58,
+      "false_positives": 7,
+      "recall": 0.413793
+    },
+    "crowded": {
+      "images": 9,
+      "objects": 197,
+      "false_positives": 19,
+      "recall": 0.182741
+    },
+    "small": {
+      "images": 18,
+      "objects": 283,
+      "false_positives": 26,
+      "recall": 0.279152
+    },
+    "overlap": {
+      "images": 19,
+      "objects": 219,
+      "false_positives": 24,
+      "recall": 0.296804
+    }
+  }
+}

@@ -4,10 +4,12 @@
 
 ```mermaid
 flowchart LR
-    B[Build the<br/>CPU image] --> F[Restore or fetch,<br/>then verify<br/>model and images] --> S[run_tests.sh smoke] --> U[Upload reports] --> C[Comment metrics<br/>on the PR]
+    P[Choose<br/>the suite] --> B[Build the<br/>CPU image] --> F[Restore or fetch,<br/>then verify<br/>model and images] --> S[run_tests.sh<br/>smoke or full] --> U[Upload reports] --> C[Comment metrics<br/>on the PR]
 ```
 
-- The smoke step is stopped after 4 minutes, and the whole job after 15.
+- Low-risk changes run the smoke suite, all others the full suite. See [how it is chosen](test_tiers.md#risk-based-selection). The check keeps its name, `Smoke quality gate`, because the branch rules require it by that name.
+- [`nightly.yml`](../.github/workflows/nightly.yml) runs the nightly suite on `main` every night, and by hand.
+- The test step is stopped after 4 minutes, and the whole job after 15.
 - The model and the images are [cached](caching.md). Restored files are verified by checksum before use.
 - A new push cancels the previous run of the same pull request.
 - The reports are uploaded even when tests fail.
@@ -26,7 +28,7 @@ flowchart LR
 
 The regression check follows the baseline; the acceptance check does not. If the baseline were lowered step by step, the minimum would still stop it.
 
-The smoke set is the 16 images marked `"smoke": true` in the golden manifest. It has its own baseline, because scores from different images are not comparable. It holds 26 people but only 2 cars and 1 truck, so `person` is the only critical class it can judge. The full suite covers `car`.
+The smoke set is the 16 images marked `"smoke": true` in the golden manifest. It has its own baseline, because scores from different images are not comparable. It holds 26 people but only 2 cars and 1 truck, so `person` is the only critical class it can judge. The full suite covers `car`, and checks the [critical scenarios](test_tiers.md#critical-scenarios).
 
 ## Reproduce a CI result locally
 

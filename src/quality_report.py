@@ -8,15 +8,24 @@ import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from src.quality_gate import check_quality, evaluate_class_quality, load_json
+from src.quality_gate import (
+    check_quality,
+    check_scenarios,
+    evaluate_class_quality,
+    load_json,
+)
 
 PASSED = "PASSED"
 FAILED = "FAILED"
+
+# Every way in which a scores file or a baseline can be missing or damaged
+UNUSABLE = (FileNotFoundError, KeyError, TypeError, AttributeError, ValueError)
 
 # Datasets that each suite has to evaluate
 SUITE_DATASETS = {
     "smoke": ("smoke",),
     "full": ("smoke", "golden", "coco128"),
+    "nightly": ("smoke", "golden", "coco128"),
     "performance": (),
     "stress": (),
 }
@@ -55,6 +64,12 @@ def build_quality_report(
         evaluations.append(evaluation)
         problems += [f"{dataset}: {p}" for p in evaluation["gate"]["problems"]]
 
+    scenarios = None
+    scenario_path = reports_dir / "scenarios-golden.json"
+    if "golden" in SUITE_DATASETS[suite] and (scenario_path.exists() or not partial):
+        scenarios = _evaluate_scenarios(scenario_path, baseline_dir, thresholds)
+        problems += [f"scenarios: {p}" for p in scenarios["gate"]["problems"]]
+
     return {
         "suite": suite,
         "partial": partial,
@@ -62,6 +77,7 @@ def build_quality_report(
         "tests": tests,
         "thresholds": thresholds,
         "evaluations": evaluations,
+        "scenarios": scenarios,
     }
 
 
@@ -115,17 +131,44 @@ def _evaluate(
             "baseline": {key: baseline[key] for key in ("model", "settings", "metrics")},
             "critical_classes": _critical_classes(report, baseline, thresholds),
         }
-    except FileNotFoundError as error:
-        problems = [f"{Path(error.filename).name} is missing"]
-    except json.JSONDecodeError:
-        problems = ["the scores or the baseline are not valid JSON"]
-    except (KeyError, TypeError, AttributeError) as error:
-        problems = [f"the scores or the baseline are incomplete ({error!r})"]
-    except ValueError as error:
-        problems = [str(error)]
+    except UNUSABLE as error:
+        problems = [_describe(error)]
 
     evaluation["gate"] = {"result": FAILED if problems else PASSED, "problems": problems}
     return evaluation
+
+
+def _evaluate_scenarios(path: Path, baseline_dir: Path, thresholds: dict) -> dict:
+    """Compare the difficult situations of the golden set with their baseline."""
+    evaluation = {}
+    try:
+        report = load_json(path)
+        baseline = load_json(baseline_dir / "yolo26n_golden_scenarios.json")
+        by_scenario = check_scenarios(report, baseline, thresholds["scenarios"])
+        problems = [f"{name}: {p}" for name, found in by_scenario.items() for p in found]
+        evaluation["scores"] = {
+            name: {
+                **report["scenarios"][name],
+                "baseline_recall": baseline["scenarios"][name]["recall"],
+                "status": FAILED if found else PASSED,
+            }
+            for name, found in by_scenario.items()
+        }
+    except UNUSABLE as error:
+        problems = [_describe(error)]
+
+    evaluation["gate"] = {"result": FAILED if problems else PASSED, "problems": problems}
+    return evaluation
+
+
+def _describe(error: Exception) -> str:
+    if isinstance(error, FileNotFoundError):
+        return f"{Path(error.filename).name} is missing"
+    if isinstance(error, json.JSONDecodeError):
+        return "the scores or the baseline are not valid JSON"
+    if isinstance(error, ValueError):
+        return str(error)
+    return f"the scores or the baseline are incomplete ({error!r})"
 
 
 def _critical_classes(report: dict, baseline: dict, thresholds: dict) -> dict:

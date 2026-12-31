@@ -8,90 +8,29 @@ Usage:
 """
 import argparse
 import csv
-from dataclasses import dataclass
-from itertools import combinations
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageStat
+from PIL import Image, ImageDraw, ImageFont
 from ultralytics import settings
 from ultralytics.utils import ROOT, YAML
 
-from src.labels import parse_labels
-from src.matching import Box, GroundTruth
-from src.metrics import calculate_iou
 from src.paths import ARTIFACTS_DIR
+from src.scenarios import LabelledImage, load_labelled_image
 
 DEFAULT_SOURCE = Path(settings["datasets_dir"]) / "coco128"
 DEFAULT_OUTPUT = ARTIFACTS_DIR / "golden_candidates"
-
-DARK_BRIGHTNESS = 80  # mean gray level, 0-255
-SMALL_AREA = 32**2  # COCO definition of a small object, in pixels
-MIN_SMALL_OBJECTS = 3
-CROWDED_OBJECTS = 15
-OVERLAP_IOU = 0.3  # overlapping labels hint at occlusion
 
 # Images to pick per tag, rarest first. Remaining slots add new classes.
 QUOTAS = {"background": 2, "dark": 8, "crowded": 8, "small": 8, "overlap": 8}
 
 
-@dataclass(frozen=True)
-class Candidate:
-    path: Path
-    labels: tuple[GroundTruth, ...]
-    brightness: float
-
-    @property
-    def classes(self) -> set[int]:
-        return {label.class_id for label in self.labels}
-
-    @property
-    def small_objects(self) -> int:
-        return sum(box_area(label.bbox) < SMALL_AREA for label in self.labels)
-
-    @property
-    def max_overlap(self) -> float:
-        pairs = combinations(self.labels, 2)
-        return max((calculate_iou(a.bbox, b.bbox) for a, b in pairs), default=0.0)
-
-    @property
-    def tags(self) -> list[str]:
-        checks = {
-            "background": not self.labels,
-            "dark": self.brightness < DARK_BRIGHTNESS,
-            "crowded": len(self.labels) >= CROWDED_OBJECTS,
-            "small": self.small_objects >= MIN_SMALL_OBJECTS,
-            "overlap": self.max_overlap >= OVERLAP_IOU,
-        }
-        return [tag for tag, matches in checks.items() if matches]
-
-
-def box_area(box: Box) -> float:
-    x1, y1, x2, y2 = box
-    return (x2 - x1) * (y2 - y1)
-
-
-def load_candidate(image_path: Path, label_path: Path) -> Candidate:
-    with Image.open(image_path) as image:
-        width, height = image.size
-        brightness = ImageStat.Stat(image.convert("L")).mean[0]
-
-    # An image without a label file is a background image.
-    text = label_path.read_text() if label_path.exists() else ""
-    labels = [
-        GroundTruth(annotation.to_xyxy(width, height), annotation.class_id)
-        for annotation in parse_labels(text)
-    ]
-
-    return Candidate(image_path, tuple(labels), brightness)
-
-
-def select(candidates: list[Candidate], count: int) -> list[tuple[Candidate, str]]:
+def select(candidates: list[LabelledImage], count: int) -> list[tuple[LabelledImage, str]]:
     """Fill the tag quotas, then add images that bring the most new classes."""
-    selected: list[tuple[Candidate, str]] = []
+    selected: list[tuple[LabelledImage, str]] = []
     remaining = list(candidates)
     seen: set[int] = set()
 
-    def pick(pool: list[Candidate], reason: str) -> None:
+    def pick(pool: list[LabelledImage], reason: str) -> None:
         best = max(pool, key=lambda c: len(c.classes - seen))
         selected.append((best, reason))
         remaining.remove(best)
@@ -99,7 +38,7 @@ def select(candidates: list[Candidate], count: int) -> list[tuple[Candidate, str
 
     for tag, quota in QUOTAS.items():
         for _ in range(quota):
-            pool = [c for c in remaining if tag in c.tags]
+            pool = [c for c in remaining if tag in c.scenarios]
             if pool and len(selected) < count:
                 pick(pool, tag)
 
@@ -109,7 +48,7 @@ def select(candidates: list[Candidate], count: int) -> list[tuple[Candidate, str
     return selected
 
 
-def draw_preview(candidate: Candidate, names: dict[int, str], output: Path) -> None:
+def draw_preview(candidate: LabelledImage, names: dict[int, str], output: Path) -> None:
     with Image.open(candidate.path) as source:
         image = source.convert("RGB")
 
@@ -144,7 +83,7 @@ def main() -> None:
     if review_file.exists():
         parser.error(f"{review_file} already exists; move it to keep your notes")
 
-    candidates = [load_candidate(p, label_dir / f"{p.stem}.txt") for p in images]
+    candidates = [load_labelled_image(p, label_dir / f"{p.stem}.txt") for p in images]
     selected = select(candidates, args.count)
     names = YAML.load(ROOT / "cfg" / "datasets" / "coco128.yaml")["names"]
 
@@ -159,7 +98,7 @@ def main() -> None:
             writer.writerow([
                 candidate.path.name,
                 reason,
-                " ".join(candidate.tags),
+                " ".join(candidate.scenarios),
                 len(candidate.labels),
                 candidate.small_objects,
                 "",
@@ -170,7 +109,7 @@ def main() -> None:
     print(f"Suggested {len(selected)} of {len(candidates)} images")
     print(f"Classes covered: {len(classes)}")
     for tag in QUOTAS:
-        print(f"  {tag}: {sum(tag in c.tags for c, _ in selected)}")
+        print(f"  {tag}: {sum(tag in c.scenarios for c, _ in selected)}")
     print(f"Review: {review_file}")
 
 

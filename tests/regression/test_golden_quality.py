@@ -9,8 +9,8 @@ from src.paths import GOLDEN_DIR
 from src.quality_gate import ClassStatus, evaluate_class_quality
 
 pytestmark = [
+    pytest.mark.full,
     pytest.mark.regression,
-    # Reuses the session fixtures, so golden is not evaluated again
     pytest.mark.parametrize("dataset", ["golden"], indirect=True),
 ]
 

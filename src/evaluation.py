@@ -30,7 +30,7 @@ def to_predictions(result) -> list[Prediction]:
     ]
 
 
-def load_samples(model, dataset_dir: Path) -> list[ImageSample]:
+def load_samples(model, dataset_dir: Path, imgsz: int = 640) -> list[ImageSample]:
     """Run the model on every image in a folder with images/ and labels/."""
     image_paths = sorted((dataset_dir / "images").glob("*.jpg"))
     if not image_paths:
@@ -38,7 +38,7 @@ def load_samples(model, dataset_dir: Path) -> list[ImageSample]:
 
     samples = []
     for image_path in image_paths:
-        result = predict(model, str(image_path), conf=LOWEST_CONFIDENCE)[0]
+        result = predict(model, str(image_path), conf=LOWEST_CONFIDENCE, imgsz=imgsz)[0]
         height, width = result.orig_shape
         label_path = dataset_dir / "labels" / f"{image_path.stem}.txt"
         ground_truths = [

@@ -7,7 +7,7 @@ from src.benchmark import find_limit_violations, measure_iterations, summarize_l
 from src.inference import predict
 from src.paths import SAMPLE_IMAGE
 
-pytestmark = pytest.mark.perf
+pytestmark = [pytest.mark.nightly, pytest.mark.perf]
 
 
 @pytest.fixture

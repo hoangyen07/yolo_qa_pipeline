@@ -7,6 +7,7 @@ from src.quality_report import build_quality_report
 THRESHOLDS = {
     "max_drop": {"map50": 0.02},
     "min_score": {"map50": 0.4},
+    "scenarios": {"max_drop": 0.05, "max_false_positives": {"background": 0}},
     "critical_classes": {
         "min_support": 20,
         "max_drop": {"recall": 0.05},
@@ -142,3 +143,46 @@ def test_partial_run_does_not_need_scores(run):
     run.scores.unlink()
 
     assert run.report(partial=True)["gate"]["result"] == "PASSED"
+
+
+def write_scenarios(run, dark_recall):
+    """Leave behind a complete full run, with this recall for the dark images."""
+    run.junit.rename(run.reports / "full.xml")
+    for name in ("smoke", "golden", "coco128"):
+        scores = json.dumps({**SCORES, "dataset": name})
+        (run.reports / f"metrics-{name}.json").write_text(scores)
+        (run.baselines / f"yolo26n_{name}.json").write_text(scores)
+
+    def scenarios(recall):
+        return json.dumps({
+            "dataset_fingerprint": "abc", "settings": {},
+            "scenarios": {"dark": {"recall": recall, "false_positives": 7}},
+        })
+
+    (run.reports / "scenarios-golden.json").write_text(scenarios(dark_recall))
+    (run.baselines / "yolo26n_golden_scenarios.json").write_text(scenarios(0.5))
+
+
+@pytest.mark.parametrize("recall, status", [(0.5, "PASSED"), (0.4, "FAILED")])
+def test_scenarios_are_part_of_the_verdict(run, recall, status):
+    write_scenarios(run, recall)
+
+    report = run.report(suite="full")
+
+    assert report["gate"]["result"] == status
+    assert report["scenarios"]["scores"]["dark"] == {
+        "recall": recall, "false_positives": 7, "baseline_recall": 0.5, "status": status,
+    }
+
+
+def test_missing_scenarios_fail_the_full_suite(run):
+    """For example because the tests were removed."""
+    write_scenarios(run, 0.5)
+    (run.reports / "scenarios-golden.json").unlink()
+
+    assert_failed(run.report(suite="full"), "scenarios: scenarios-golden.json is missing")
+    assert run.report(suite="full", partial=True)["scenarios"] is None
+
+
+def test_smoke_does_not_need_scenarios(run):
+    assert run.report()["scenarios"] is None

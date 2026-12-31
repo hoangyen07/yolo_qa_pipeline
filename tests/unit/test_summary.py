@@ -89,3 +89,27 @@ def test_invalid_score_is_shown_as_none(report):
     report["evaluations"][0]["metrics"]["map50"] = None
 
     assert "| map50 | 0.5000 | none |  |" in build_summary(report)
+
+
+def test_scenarios_are_listed(report):
+    report["scenarios"] = {"scores": {
+        "dark": {
+            "images": 6, "objects": 58, "false_positives": 7, "recall": 0.3,
+            "baseline_recall": 0.4, "status": "FAILED",
+        },
+        "background": {
+            "images": 2, "objects": 0, "false_positives": 0, "recall": None,
+            "baseline_recall": None, "status": "PASSED",
+        },
+    }}
+
+    summary = build_summary(report)
+
+    assert "| dark | 6 | 58 | 0.4000 | 0.3000 | 7 | FAILED |" in summary
+    assert "| background | 2 | 0 | none | none | 0 | PASSED |" in summary
+
+
+def test_unusable_scenarios_do_not_break_the_summary(report):
+    report["scenarios"] = {"gate": {"result": "FAILED", "problems": ["missing"]}}
+
+    assert "Critical scenarios" not in build_summary(report)

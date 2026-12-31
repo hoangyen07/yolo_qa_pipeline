@@ -143,6 +143,46 @@ def evaluate_class_quality(
     return results
 
 
+def check_scenarios(report: dict, baseline: dict, config: dict) -> dict[str, list[str]]:
+    """
+    Compare the scores of each scenario with the baseline.
+
+    Args:
+        report: Scenario report of the model being checked.
+        baseline: Accepted scenario report.
+        config: max_drop of the recall, and max_false_positives for scenarios
+            without objects.
+
+    Returns:
+        The problems of each scenario. All lists are empty if all pass.
+
+    Raises:
+        ValueError: If the two reports are for different files or settings.
+    """
+    for key in ("dataset_fingerprint", "settings"):
+        if report[key] != baseline[key]:
+            raise ValueError(
+                f"{key} differs from the scenario baseline, so scores are not comparable"
+            )
+
+    problems = {}
+    for name, accepted in baseline["scenarios"].items():
+        current = report["scenarios"][name]
+        if name in config["max_false_positives"]:
+            count, limit = current["false_positives"], config["max_false_positives"][name]
+            problems[name] = (
+                [f"{count} false positives (allowed {limit})"] if count > limit else []
+            )
+        else:
+            recall = current["recall"]
+            problems[name] = find_regressions(
+                {"recall": math.nan if recall is None else recall},
+                accepted,
+                {"recall": config["max_drop"]},
+            )
+    return problems
+
+
 def check_quality(report: dict, baseline: dict, thresholds: dict) -> list[str]:
     """
     Compare an evaluation report with a baseline from the same dataset.
