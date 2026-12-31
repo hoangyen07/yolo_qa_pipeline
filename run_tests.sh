@@ -9,7 +9,8 @@
 #   performance  latency, FPS, CPU and memory
 #   stress       60 seconds of constant load
 #
-# Writes <suite>.xml (JUnit) and <suite>.log to reports/, or to REPORT_DIR.
+# Writes <suite>.xml (JUnit), <suite>.log, summary.md and the accuracy scores as
+# metrics-<dataset>.json to reports/, or to REPORT_DIR.
 #
 # Exit codes: 0 passed, 1 tests failed or files are missing, 2 unknown suite,
 # 5 no tests collected. Other codes come from pytest.
@@ -39,10 +40,20 @@ fi
 # Tests that need missing files would be skipped, which could look like a pass
 "$PYTHON" -m scripts.check_assets
 
-report_dir="${REPORT_DIR:-reports}"
-mkdir -p "$report_dir"
+export REPORT_DIR="${REPORT_DIR:-reports}"  # the tests save their scores here
+mkdir -p "$REPORT_DIR"
+# Old results must not end up in the new summary
+rm -f "$REPORT_DIR/$suite.xml" "$REPORT_DIR"/metrics-*.json "$REPORT_DIR/summary.md"
 
-exec "$PYTHON" -m pytest -m "$markers" \
-    --junitxml="$report_dir/$suite.xml" \
-    -o log_file="$report_dir/$suite.log" \
-    "$@"
+status=0
+"$PYTHON" -m pytest -m "$markers" \
+    --junitxml="$REPORT_DIR/$suite.xml" \
+    -o log_file="$REPORT_DIR/$suite.log" \
+    "$@" || status=$?
+
+# The result of the tests decides, even if the summary cannot be written
+"$PYTHON" -m scripts.write_summary \
+    --suite "$suite" --exit-code "$status" --reports "$REPORT_DIR" \
+    || echo "Could not write summary.md" >&2
+
+exit "$status"

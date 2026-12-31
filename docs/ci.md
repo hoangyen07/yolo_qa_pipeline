@@ -4,12 +4,14 @@
 
 ```mermaid
 flowchart LR
-    B[Build the<br/>CPU image] --> F[Fetch model<br/>and images] --> S[run_tests.sh smoke] --> U[Upload reports]
+    B[Build the<br/>CPU image] --> F[Fetch model<br/>and images] --> S[run_tests.sh smoke] --> U[Upload reports] --> C[Comment metrics<br/>on the PR]
 ```
 
 - The smoke step is stopped after 4 minutes, and the whole job after 15.
 - A new push cancels the previous run of the same pull request.
-- `smoke.xml` and `smoke.log` are uploaded even when tests fail.
+- The reports are uploaded even when tests fail.
+- `summary.md` is shown on the run page and as one comment on the pull request, updated on every push. It lists failed tests, scores against the baseline and critical classes.
+- The comment comes from a separate job. It has write access to pull requests but runs no code from them. Pull requests from forks get the run page only.
 
 ## What can fail a pull request
 
