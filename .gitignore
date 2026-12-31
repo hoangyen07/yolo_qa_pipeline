@@ -9,4 +9,5 @@ assets/datasets/golden/images/
 assets/datasets/samples/FP_image.png
 runs/
 logs/
+reports/
 artifacts/

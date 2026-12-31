@@ -76,7 +76,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m scripts.prepare_model   # fetch the model weights
 python -m scripts.prepare_golden  # fetch the golden images
-pytest
+./run_tests.sh                    # smoke suite
 ```
 
 Compare the model with the accuracy baseline of a dataset (COCO128 by default):
@@ -87,12 +87,40 @@ python -m scripts.evaluate_model --dataset golden  # checks the labels first
 python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must fail
 ```
 
-Measure speed and resource use ([results](docs/performance.md)). Normal `pytest` runs skip these tests:
+### Test suites
+
+`run_tests.sh` runs the same way locally and in Docker. It writes a JUnit XML report and a log to `reports/`.
+
+| Command | Runs |
+|---|---|
+| `./run_tests.sh` or `./run_tests.sh smoke` | Unit, data, functional and integration tests |
+| `./run_tests.sh full` | Smoke, plus accuracy against the baselines |
+| `./run_tests.sh performance` | 100 inferences: latency, FPS, CPU and memory ([results](docs/performance.md)) |
+| `./run_tests.sh stress` | 60 seconds of constant load |
+
+Exit codes: 0 passed, 1 tests failed or files are missing, 2 unknown suite, 5 no tests collected.
+
+### Docker
+
+The image contains the code and the CPU build of PyTorch. The model and images are mounted read-only, so fetch them first with the two `prepare` commands above.
 
 ```bash
-pytest -m perf    # 100 inferences
-pytest -m stress  # 60 seconds of constant load
+docker build -t yolo-qa .
+mkdir -p reports
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/assets/models:/app/assets/models:ro" \
+  -v "$PWD/assets/datasets/golden/images:/app/assets/datasets/golden/images:ro" \
+  -v "$PWD/reports:/app/reports" \
+  yolo-qa smoke
 ```
+
+The `full` suite also needs COCO128. Ultralytics keeps it in `../datasets` by default, so add:
+
+```bash
+  -v "$PWD/../datasets/coco128:/app/datasets/coco128:ro" \
+```
+
+See [docs/docker.md](docs/docker.md) for a comparison of local and Docker results.
 
 ## Project structure
 
@@ -103,7 +131,7 @@ pytest -m stress  # 60 seconds of constant load
 │       ├── golden/     # Reviewed golden set
 │       └── samples/    # Sample images for functional tests
 ├── baselines/          # Accepted scores for each dataset
-├── configs/            # Quality thresholds
+├── configs/            # Quality and performance thresholds
 ├── scripts/            # Model evaluation and dataset preparation
 ├── src/                # Inference, metrics, data checks and quality gate
 ├── tests/
@@ -114,7 +142,9 @@ pytest -m stress  # 60 seconds of constant load
 │   ├── regression/     # Accuracy against the baseline
 │   ├── robustness/     # Difficult or unusual inputs
 │   └── perf/           # Latency, FPS and memory
-└── docs/
+├── docs/
+├── Dockerfile          # CPU test environment
+└── run_tests.sh        # One command for every test suite
 ```
 
 ## Roadmap
@@ -127,7 +157,7 @@ pytest -m stress  # 60 seconds of constant load
 
 **Automation**
 - [x] Latency, FPS, CPU and RAM benchmarks with a JSON report
-- [ ] CPU Docker image and one test command shared by local runs and CI
+- [x] CPU Docker image and one test command shared by local runs and CI
 - [ ] GitHub Actions quality gate with a metrics summary on each PR
 
 **Optimization**
@@ -138,6 +168,6 @@ pytest -m stress  # 60 seconds of constant load
 
 ## Tech stack
 
-**In use:** Python, PyTorch, Ultralytics YOLO26, pytest, psutil
+**In use:** Python, PyTorch, Ultralytics YOLO26, pytest, psutil, Docker
 
-**Planned:** Docker, GitHub Actions, ONNX
+**Planned:** GitHub Actions, ONNX

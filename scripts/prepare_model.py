@@ -8,9 +8,7 @@ import sys
 from ultralytics.utils.downloads import attempt_download_asset
 
 from src.dataset import file_sha256
-from src.paths import MODEL_PATH
-
-MODEL_SHA256 = "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+from src.paths import MODEL_PATH, MODEL_SHA256
 
 
 def main() -> int:

@@ -1,0 +1,21 @@
+# Ignore everything, then list what the image needs
+*
+!requirements.txt
+!pytest.ini
+!conftest.py
+!run_tests.sh
+!src
+!scripts
+!tests
+!configs
+!baselines
+!assets
+
+# Mounted at run time instead of copied
+assets/models
+assets/datasets/golden/images
+assets/datasets/coco128
+
+assets/datasets/samples/FP_image.png
+**/__pycache__
+**/.DS_Store
