@@ -191,7 +191,7 @@ To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) 
 - [x] Metrics summary on each PR
 
 **Optimization**
-- [ ] Docker layer, model and dataset caching
+- [x] Model and dataset caching in CI, verified by checksum
 - [ ] Separate smoke, golden and nightly workflows, with smoke in 4 minutes or less
 - [ ] Stress test with RAM tracking over time
 - [ ] PyTorch vs. ONNX comparison on mAP and latency

@@ -80,10 +80,16 @@ Measured on 31 December 2026, one run each:
 | Smoke suite | 12 s | 14 s | 10 s |
 | **Whole job** | **1 min 16 s** | **3 min 40 s** | **1 min 59 s** |
 
-All three are within the 4-minute target, but caching did not make the job faster:
+With the layer cache removed and the asset cache kept, [the next run](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52925627422) took 1 min 11 s: 49 s for the image, 5 s for the assets and 11 s for the smoke suite. In that run the restored model was damaged on purpose. It was replaced, and the smoke suite passed.
+
+![CI log: the checksum does not match, then the model is replaced](images/cache-mismatch.png)
+
+
+
+All of these runs are within the 4-minute target, but caching did not make the job clearly faster:
 
 - **Docker layers:** even a warm cache was slower than building from scratch, so this cache was removed. In Docker on one machine the layers are already on disk, which is why the local rebuild above takes 1.6 s.
-- **Model and images:** no time was saved here either. This cache stays because a hit needs no download from Ultralytics, so an outage there does not block pull requests.
+- **Model and images:** the difference is a few seconds either way. This cache stays because a hit needs no download from Ultralytics, so an outage there does not block pull requests.
 
 ### Repeat the demo on GitHub
 
