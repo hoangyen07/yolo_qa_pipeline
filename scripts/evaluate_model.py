@@ -39,7 +39,7 @@ from src.quality_gate import (
 OUTPUT_DIR = ARTIFACTS_DIR / "evaluation"
 
 DATASETS = ("smoke", "golden", "coco128")  # smoke is part of golden
-IMAGE_SIZE = 640
+IMAGE_SIZE = 160
 BATCH_SIZE = 4  # fixed, because padding depends on it and shifts the scores
 
 
