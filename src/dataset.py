@@ -21,16 +21,22 @@ def load_manifest(root: Path) -> dict:
 
 
 @contextmanager
-def temporary_yolo_dataset(root: Path, class_names: dict[int, str]) -> Iterator[str]:
+def temporary_yolo_dataset(
+    root: Path, class_names: dict[int, str], image_ids: list[str] | None = None
+) -> Iterator[str]:
     """
     Yield the path of a dataset file that Ultralytics can evaluate.
 
-    Ultralytics writes a cache file next to the labels, so it gets a copy.
+    Ultralytics writes a cache file next to the labels, so it gets a copy: of all
+    images, or only of image_ids.
     """
     with tempfile.TemporaryDirectory() as folder:
         copy = Path(folder).resolve()
         for name in ("images", "labels"):
-            shutil.copytree(root / name, copy / name)
+            (copy / name).mkdir()
+            for path in (root / name).iterdir():
+                if image_ids is None or path.stem in image_ids:
+                    shutil.copy2(path, copy / name)
         config = copy / "dataset.yaml"
         config.write_text(json.dumps({  # JSON is valid YAML
             "path": str(copy),

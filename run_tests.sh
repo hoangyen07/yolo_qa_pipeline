@@ -3,8 +3,9 @@
 #
 # Usage: ./run_tests.sh [smoke|full|performance|stress] [pytest options]
 #
-#   smoke        unit, data, functional and integration tests (default)
-#   full         smoke, plus accuracy against the baselines
+#   smoke        unit, data, functional and integration tests, and accuracy on
+#                the 16 smoke images (default)
+#   full         smoke, plus accuracy on the golden set and COCO128
 #   performance  latency, FPS, CPU and memory
 #   stress       60 seconds of constant load
 #
@@ -19,7 +20,7 @@ suite="${1-smoke}"  # an empty name is an error, not the default
 if [ $# -gt 0 ]; then shift; fi
 
 case "$suite" in
-    smoke)       markers="not (regression or perf or stress)" ;;
+    smoke)       markers="smoke or not (regression or perf or stress)" ;;
     full)        markers="not (perf or stress)" ;;
     performance) markers="perf" ;;
     stress)      markers="stress" ;;

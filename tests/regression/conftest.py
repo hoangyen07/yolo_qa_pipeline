@@ -13,10 +13,13 @@ from src.quality_gate import load_json
 logger = logging.getLogger(__name__)
 
 
-@pytest.fixture(scope="session", params=DATASETS)
+@pytest.fixture(scope="session", params=[
+    pytest.param(name, marks=pytest.mark.smoke if name == "smoke" else ())
+    for name in DATASETS
+])
 def dataset(request):
-    """Run every regression test once per dataset."""
-    if request.param == "golden" and not (GOLDEN_DIR / "images").exists():
+    """Run every regression test once per dataset. The smoke suite only runs smoke."""
+    if request.param != "coco128" and not (GOLDEN_DIR / "images").exists():
         pytest.skip("golden images missing; run: python -m scripts.prepare_golden")
     return request.param
 

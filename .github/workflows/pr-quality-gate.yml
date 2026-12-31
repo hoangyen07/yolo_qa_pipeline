@@ -1,0 +1,58 @@
+name: PR quality gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same PR replaces the run that is still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Smoke quality gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the CPU image
+        run: docker build -t yolo-qa .
+
+      # Runs in the image, so the runner needs no Python packages
+      - name: Fetch the model and images
+        run: |
+          mkdir -p assets/models assets/datasets/golden/images datasets reports
+          for script in prepare_model prepare_golden; do
+            docker run --rm --user "$(id -u):$(id -g)" \
+              -v "$PWD/assets/models:/app/assets/models" \
+              -v "$PWD/assets/datasets/golden/images:/app/assets/datasets/golden/images" \
+              -v "$PWD/datasets:/app/datasets" \
+              --entrypoint python yolo-qa -m "scripts.$script"
+          done
+
+      - name: Run the smoke suite
+        timeout-minutes: 4
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD/assets/models:/app/assets/models:ro" \
+            -v "$PWD/assets/datasets/golden/images:/app/assets/datasets/golden/images:ro" \
+            -v "$PWD/reports:/app/reports" \
+            yolo-qa smoke
+
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: smoke-reports
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14

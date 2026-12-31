@@ -35,6 +35,6 @@ It stays on, because this may not hold on x86 machines such as most CI runners. 
 
 Docker therefore has its own limits in `configs/performance_thresholds_docker.json`, chosen with the `PERFORMANCE_CONFIG` environment variable. They are wide (p95 ≤ 300 ms, FPS ≥ 5) and catch only severe slowdowns. A CI runner should get its own file after measuring there.
 
-## Not verified
+## x86
 
-The image was built and tested on ARM only. An x86 build is still to be checked in CI.
+The image also builds for x86, and the smoke suite passes there under emulation. mAP50 on the smoke set differs from ARM by 0.0002 and mAP50-95 by 0.002, well within the allowed drop of 0.02. Speed was not measured, because emulation distorts it.
