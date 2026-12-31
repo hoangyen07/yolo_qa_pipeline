@@ -2,15 +2,28 @@ import logging
 
 import pytest
 
-from scripts.evaluate_model import BASELINE_PATH, THRESHOLDS_PATH, evaluate
+from scripts.evaluate_model import (
+    DATASETS,
+    baseline_path,
+    evaluate,
+)
+from src.paths import GOLDEN_DIR, THRESHOLDS_PATH
 from src.quality_gate import load_json
 
 logger = logging.getLogger(__name__)
 
 
+@pytest.fixture(scope="session", params=DATASETS)
+def dataset(request):
+    """Run every regression test once per dataset."""
+    if request.param == "golden" and not (GOLDEN_DIR / "images").exists():
+        pytest.skip("golden images missing; run: python -m scripts.prepare_golden")
+    return request.param
+
+
 @pytest.fixture(scope="session")
-def baseline():
-    return load_json(BASELINE_PATH)
+def baseline(dataset):
+    return load_json(baseline_path(dataset))
 
 
 @pytest.fixture(scope="session")
@@ -19,16 +32,18 @@ def thresholds():
 
 
 @pytest.fixture(scope="session")
-def report(tmp_path_factory):
+def report(dataset, tmp_path_factory):
     """Scores of the current model with the default settings."""
-    result = evaluate(output_dir=tmp_path_factory.mktemp("evaluation"))
-    logger.info("Default settings: %s", result["metrics"])
+    result = evaluate(dataset, output_dir=tmp_path_factory.mktemp("evaluation"))
+    logger.info("%s, default settings: %s", dataset, result["metrics"])
     return result
 
 
 @pytest.fixture(scope="session")
-def degraded_report(tmp_path_factory):
+def degraded_report(dataset, tmp_path_factory):
     """Scores made worse on purpose with a much smaller input size."""
-    result = evaluate(imgsz=160, output_dir=tmp_path_factory.mktemp("degraded"))
-    logger.info("imgsz=160: %s", result["metrics"])
+    result = evaluate(
+        dataset, imgsz=160, output_dir=tmp_path_factory.mktemp("degraded")
+    )
+    logger.info("%s, imgsz=160: %s", dataset, result["metrics"])
     return result

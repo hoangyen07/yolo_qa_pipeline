@@ -127,3 +127,23 @@ def test_unusable_baseline_is_refused_even_with_a_reason(baseline_path, report, 
         save_baseline(baseline_path, report, THRESHOLDS, "Any reason")
 
     assert load_json(baseline_path) == make_report(0.5)
+
+
+def test_different_dataset_versions_cannot_be_compared():
+    report = {**make_report(0.5), "dataset_version": "1.1.0"}
+    baseline = {**make_report(0.5), "dataset_version": "1.0.0"}
+
+    with pytest.raises(ValueError, match="from version 1.0.0 to 1.1.0"):
+        check_quality(report, baseline, THRESHOLDS)
+
+
+def test_baseline_for_a_new_dataset_version_needs_a_reason(baseline_path):
+    report = {**make_report(0.9), "dataset_version": "1.1.0"}
+
+    problems = save_baseline(baseline_path, report, THRESHOLDS)
+    assert len(problems) == 1
+    assert "not comparable" in problems[0]
+    assert load_json(baseline_path) == make_report(0.5)
+
+    assert save_baseline(baseline_path, report, THRESHOLDS, "Fixed labels") == []
+    assert load_json(baseline_path) == {**report, "reason": "Fixed labels"}

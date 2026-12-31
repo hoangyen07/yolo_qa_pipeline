@@ -1,6 +1,10 @@
 """Validation for a dataset folder described by a manifest.json file."""
 import hashlib
 import json
+import shutil
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from PIL import Image
@@ -14,6 +18,27 @@ def file_sha256(path: Path) -> str:
 
 def load_manifest(root: Path) -> dict:
     return json.loads((root / "manifest.json").read_text())
+
+
+@contextmanager
+def temporary_yolo_dataset(root: Path, class_names: dict[int, str]) -> Iterator[str]:
+    """
+    Yield the path of a dataset file that Ultralytics can evaluate.
+
+    Ultralytics writes a cache file next to the labels, so it gets a copy.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder).resolve()
+        for name in ("images", "labels"):
+            shutil.copytree(root / name, copy / name)
+        config = copy / "dataset.yaml"
+        config.write_text(json.dumps({  # JSON is valid YAML
+            "path": str(copy),
+            "train": "images",
+            "val": "images",
+            "names": class_names,
+        }))
+        yield str(config)
 
 
 def find_image_error(path: Path) -> str | None:

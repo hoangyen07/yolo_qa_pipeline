@@ -3,13 +3,14 @@ import logging
 
 import pytest
 
-from scripts.cross_check_metrics import GOLDEN_DIR, MODEL_PATH, score_with_ultralytics
+from scripts.cross_check_metrics import score_with_ultralytics
 from src.evaluation import (
     count_matches,
     load_samples,
     score_class_average,
     score_overall,
 )
+from src.paths import GOLDEN_DIR, MODEL_PATH
 
 logger = logging.getLogger(__name__)
 

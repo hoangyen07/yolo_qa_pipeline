@@ -17,8 +17,9 @@ flowchart LR
     R -->|yes| P[Pass]
 ```
 
-The checks never load the YOLO model and take well under a second. The CI
-workflow that enforces this order is planned.
+The checks never load the YOLO model and take well under a second.
+`python -m scripts.evaluate_model --dataset golden` enforces this order: it stops
+before scoring if the dataset is damaged. The CI workflow is planned.
 
 ## Two kinds of quality
 

@@ -100,6 +100,10 @@ objects.
 3. Run `pytest tests/data`.
 4. Create a new baseline. Scores from different versions are not comparable.
 
+   ```bash
+   python -m scripts.evaluate_model --dataset golden --save-baseline --reason "what changed"
+   ```
+
 ## Licence
 
 The images come from Flickr through COCO, and each keeps its own licence. For

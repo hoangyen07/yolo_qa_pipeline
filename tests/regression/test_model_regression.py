@@ -1,4 +1,4 @@
-"""Compare the model's COCO128 scores with the stored baseline."""
+"""Compare the model's scores on each dataset with that dataset's baseline."""
 import pytest
 
 from src.quality_gate import check_quality

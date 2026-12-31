@@ -10,7 +10,7 @@ from pathlib import Path
 
 from ultralytics.data.utils import check_det_dataset
 
-GOLDEN_DIR = Path("assets/datasets/golden")
+from src.paths import GOLDEN_DIR
 
 
 def main() -> None:

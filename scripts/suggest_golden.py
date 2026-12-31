@@ -19,9 +19,10 @@ from ultralytics.utils import ROOT, YAML
 from src.labels import parse_labels
 from src.matching import Box, GroundTruth
 from src.metrics import calculate_iou
+from src.paths import ARTIFACTS_DIR
 
 DEFAULT_SOURCE = Path(settings["datasets_dir"]) / "coco128"
-DEFAULT_OUTPUT = Path("artifacts/golden_candidates")
+DEFAULT_OUTPUT = ARTIFACTS_DIR / "golden_candidates"
 
 DARK_BRIGHTNESS = 80  # mean gray level, 0-255
 SMALL_AREA = 32**2  # COCO definition of a small object, in pixels

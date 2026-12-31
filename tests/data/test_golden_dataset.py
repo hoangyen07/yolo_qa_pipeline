@@ -1,13 +1,12 @@
 """Integrity checks for the committed golden dataset."""
 import re
-from pathlib import Path
 
 import pytest
 
 from src.dataset import file_sha256, find_dataset_errors, find_image_error, load_manifest
 from src.labels import find_label_errors, parse_labels
+from src.paths import GOLDEN_DIR
 
-GOLDEN_DIR = Path(__file__).resolve().parents[2] / "assets" / "datasets" / "golden"
 IMAGE_DIR = GOLDEN_DIR / "images"
 LABEL_FILES = sorted((GOLDEN_DIR / "labels").glob("*.txt"))
 

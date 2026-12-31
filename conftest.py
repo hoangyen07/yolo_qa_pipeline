@@ -3,11 +3,9 @@ import logging
 import pytest
 
 from src.inference import load_model, predict
+from src.paths import MODEL_PATH, SAMPLE_IMAGE
 
 logger = logging.getLogger(__name__)
-
-MODEL_PATH = "assets/models/yolo26n.pt"
-IMAGE_PATH = "assets/datasets/samples/bus.jpg"
 
 @pytest.fixture(scope='session')
 def model():
@@ -16,6 +14,6 @@ def model():
 
 @pytest.fixture(scope="module")
 def prediction(model):
-    result = predict(model, IMAGE_PATH)
-    logger.info("%s: %d detections", IMAGE_PATH, len(result[0].boxes))
+    result = predict(model, str(SAMPLE_IMAGE))
+    logger.info("%s: %d detections", SAMPLE_IMAGE, len(result[0].boxes))
     return result

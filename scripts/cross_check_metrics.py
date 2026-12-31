@@ -5,13 +5,12 @@ See docs/metric_cross_check.md for why the numbers differ.
 Usage:
     python -m scripts.cross_check_metrics
 """
-import json
-import shutil
 import tempfile
 from pathlib import Path
 
 from ultralytics.utils.metrics import smooth
 
+from src.dataset import temporary_yolo_dataset
 from src.evaluation import (
     count_matches,
     load_samples,
@@ -19,10 +18,8 @@ from src.evaluation import (
     score_overall,
 )
 from src.inference import load_model
+from src.paths import GOLDEN_DIR, MODEL_PATH
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = PROJECT_ROOT / "assets" / "models" / "yolo26n.pt"
-GOLDEN_DIR = PROJECT_ROOT / "assets" / "datasets" / "golden"
 DEFAULT_CONFIDENCE = 0.25
 
 
@@ -30,27 +27,19 @@ def score_with_ultralytics(
     model_path: Path, dataset_dir: Path
 ) -> tuple[float, float, float]:
     """Return precision, recall and the confidence Ultralytics chose for them."""
-    model = load_model(str(model_path))
-    with tempfile.TemporaryDirectory() as folder:
-        # Ultralytics writes a cache file next to the labels, so work on a copy
-        root = Path(folder).resolve()
-        for name in ("images", "labels"):
-            shutil.copytree(dataset_dir / name, root / name)
-        config = root / "dataset.yaml"
-        config.write_text(json.dumps({  # JSON is valid YAML
-            "path": str(root),
-            "train": "images",
-            "val": "images",
-            "names": model.names,
-        }))
+    model = load_model(model_path)
+    with (
+        temporary_yolo_dataset(dataset_dir, model.names) as config,
+        tempfile.TemporaryDirectory() as output_dir,
+    ):
         box = model.val(
-            data=str(config),
+            data=config,
             device="cpu",
             batch=1,
             workers=0,
             plots=False,
             verbose=False,
-            project=str(root / "runs"),
+            project=output_dir,
         ).box
 
     # Same rule as Ultralytics: the confidence with the best smoothed mean F1
@@ -59,7 +48,7 @@ def score_with_ultralytics(
 
 
 def main() -> None:
-    samples = load_samples(load_model(str(MODEL_PATH)), GOLDEN_DIR)
+    samples = load_samples(load_model(MODEL_PATH), GOLDEN_DIR)
     precision, recall, confidence = score_with_ultralytics(MODEL_PATH, GOLDEN_DIR)
 
     rows = [

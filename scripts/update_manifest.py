@@ -7,12 +7,10 @@ Usage:
 """
 import argparse
 import json
-from pathlib import Path
 
 from src.dataset import file_sha256, load_manifest
 from src.labels import parse_labels
-
-GOLDEN_DIR = Path("assets/datasets/golden")
+from src.paths import GOLDEN_DIR
 
 
 def main() -> None:

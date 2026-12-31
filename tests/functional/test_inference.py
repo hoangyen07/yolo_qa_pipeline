@@ -2,7 +2,8 @@ import pytest, torch
 
 from ultralytics import YOLO
 
-from src.inference import predict
+from src.inference import load_model, predict
+from src.paths import SAMPLE_IMAGE
 
 
 
@@ -108,12 +109,22 @@ def test_invalid_image_path(model, tmp_path):
         predict(model, str(image_path))
 
 
-IMAGE_PATH = "assets/datasets/samples/bus.jpg"       
+@pytest.mark.functional
+def test_missing_model_raises_error(tmp_path):
+    """The name is a real Ultralytics model, which must not be downloaded."""
+    model_path = tmp_path / "yolo26n.pt"
+
+    with pytest.raises(FileNotFoundError, match="prepare_model"):
+        load_model(model_path)
+
+    assert not model_path.exists()
+
+
 @pytest.mark.functional
 @pytest.mark.parametrize("threshold", [0.1, 0.25, 0.5, 0.8])
 def test_confidence_threshold(model, threshold):
 
-    result = predict(model, str(IMAGE_PATH), conf=threshold)[0]
+    result = predict(model, str(SAMPLE_IMAGE), conf=threshold)[0]
     confidence = result.boxes.conf
     assert len(confidence) > 0, f"No detections at threshold {threshold}"
 

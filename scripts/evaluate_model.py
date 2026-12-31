@@ -1,56 +1,102 @@
-"""Evaluate the model on COCO128 and compare it with the stored baseline.
+"""Evaluate the model on a dataset and compare it with that dataset's baseline.
 
-Exits with status 1 if a metric regressed or a new baseline was refused.
+Exits with status 1 if a metric regressed, a new baseline was refused or the
+golden dataset is damaged.
 
 Usage:
     python -m scripts.evaluate_model
+    python -m scripts.evaluate_model --dataset golden
     python -m scripts.evaluate_model --imgsz 160
     python -m scripts.evaluate_model --save-baseline
     python -m scripts.evaluate_model --save-baseline --reason "why it may drop"
 """
 import argparse
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import torch
 import ultralytics
-from ultralytics import YOLO
 
-from src.dataset import file_sha256
+from src.dataset import (
+    file_sha256,
+    find_dataset_errors,
+    load_manifest,
+    temporary_yolo_dataset,
+)
+from src.inference import load_model
+from src.paths import ARTIFACTS_DIR, BASELINE_DIR, GOLDEN_DIR, MODEL_PATH, THRESHOLDS_PATH
 from src.quality_gate import check_quality, load_json, save_baseline, save_json
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = PROJECT_ROOT / "assets" / "models" / "yolo26n.pt"
-BASELINE_PATH = PROJECT_ROOT / "baselines" / "yolo26n_coco128.json"
-THRESHOLDS_PATH = PROJECT_ROOT / "configs" / "quality_thresholds.json"
-OUTPUT_DIR = PROJECT_ROOT / "artifacts" / "evaluation"
+OUTPUT_DIR = ARTIFACTS_DIR / "evaluation"
 
+DATASETS = ("coco128", "golden")
 IMAGE_SIZE = 640
 BATCH_SIZE = 4  # fixed, because padding depends on it and shifts the scores
 
 
+class DatasetError(Exception):
+    """The dataset is damaged, so scores from it would mean nothing."""
+
+
+def baseline_path(dataset: str) -> Path:
+    return BASELINE_DIR / f"yolo26n_{dataset}.json"
+
+
+def check_golden(root: Path) -> None:
+    """
+    Raises:
+        DatasetError: If the golden dataset does not match its manifest.
+    """
+    if not (root / "images").exists():
+        raise DatasetError("images missing; run: python -m scripts.prepare_golden")
+    errors = find_dataset_errors(root)
+    if errors:
+        raise DatasetError("\n".join(errors))
+
+
 def evaluate(
+    dataset: str = "coco128",
     model_path: Path = MODEL_PATH,
     imgsz: int = IMAGE_SIZE,
     output_dir: Path = OUTPUT_DIR,
     plots: bool = False,
 ) -> dict:
-    """Score a model on COCO128 and return a report that can be saved as JSON."""
-    model = YOLO(str(model_path))
-    results = model.val(
-        data="coco128.yaml",
-        device="cpu",
-        imgsz=imgsz,
-        batch=BATCH_SIZE,
-        workers=0,
-        plots=plots,
-        verbose=False,
-        project=str(output_dir),
-        name="coco128",
-    )
+    """
+    Score a model on a dataset and return a report that can be saved as JSON.
+
+    Raises:
+        ValueError: If the dataset name is unknown.
+        DatasetError: If the golden dataset is damaged.
+        FileNotFoundError: If the model file is missing.
+    """
+    if dataset not in DATASETS:
+        raise ValueError(f"Unknown dataset: {dataset}")
+    if dataset == "golden":
+        check_golden(GOLDEN_DIR)
+
+    model = load_model(model_path)
+    dataset_info = {"dataset": dataset}
+    data = nullcontext("coco128.yaml")  # built into Ultralytics, has no version
+    if dataset == "golden":
+        dataset_info["dataset_version"] = load_manifest(GOLDEN_DIR)["version"]
+        data = temporary_yolo_dataset(GOLDEN_DIR, model.names)
+
+    with data as config:
+        results = model.val(
+            data=config,
+            device="cpu",
+            imgsz=imgsz,
+            batch=BATCH_SIZE,
+            workers=0,
+            plots=plots,
+            verbose=False,
+            project=str(output_dir),
+            name=dataset,
+        )
     return {
         "model": {"name": model_path.name, "sha256": file_sha256(model_path)},
-        "dataset": "coco128",
+        **dataset_info,
         "settings": {"imgsz": imgsz, "batch": BATCH_SIZE, "device": "cpu"},
         "versions": {
             "torch": torch.__version__,
@@ -74,6 +120,7 @@ def print_comparison(report: dict, baseline: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dataset", choices=DATASETS, default="coco128")
     parser.add_argument("--model", type=Path, default=MODEL_PATH)
     parser.add_argument("--imgsz", type=int, default=IMAGE_SIZE)
     parser.add_argument("--plots", action="store_true")
@@ -91,21 +138,29 @@ def main() -> int:
         parser.error("--reason only applies to --save-baseline")
 
     thresholds = load_json(THRESHOLDS_PATH)
-    report = evaluate(args.model, args.imgsz, plots=args.plots)
+    path = baseline_path(args.dataset)
+    try:
+        report = evaluate(args.dataset, args.model, args.imgsz, plots=args.plots)
+    except DatasetError as error:
+        print(f"{error}\n\nDataset check: FAILED, model not evaluated")
+        return 1
+    except FileNotFoundError as error:
+        print(error)
+        return 1
 
     if args.save_baseline:
-        drops = save_baseline(BASELINE_PATH, report, thresholds, args.reason)
-        if drops:
+        problems = save_baseline(path, report, thresholds, args.reason)
+        if problems:
             print()
-            for drop in drops:
-                print(f"LOWER {drop}")
-            print('\nBaseline not saved. To accept the drop, add --reason "..."')
+            for problem in problems:
+                print(f"REFUSED {problem}")
+            print('\nBaseline not saved. To accept this, add --reason "..."')
             return 1
-        print(f"\nSaved baseline to {BASELINE_PATH}")
+        print(f"\nSaved baseline to {path}")
         return 0
 
-    save_json(OUTPUT_DIR / "report.json", report)
-    baseline = load_json(BASELINE_PATH)
+    save_json(OUTPUT_DIR / f"report_{args.dataset}.json", report)
+    baseline = load_json(path)
     failures = check_quality(report, baseline, thresholds)
 
     print_comparison(report, baseline)

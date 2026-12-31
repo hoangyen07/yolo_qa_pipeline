@@ -73,15 +73,17 @@ The false positive has the highest score of the three, so no confidence threshol
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+python -m scripts.prepare_model   # fetch the model weights
 python -m scripts.prepare_golden  # fetch the golden images
 pytest
 ```
 
-Compare the model with its accuracy baseline:
+Compare the model with the accuracy baseline of a dataset (COCO128 by default):
 
 ```bash
-python -m scripts.evaluate_model              # exits with 1 if accuracy regressed
-python -m scripts.evaluate_model --imgsz 160  # deliberate regression, must fail
+python -m scripts.evaluate_model                   # exits with 1 if accuracy regressed
+python -m scripts.evaluate_model --dataset golden  # checks the labels first
+python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must fail
 ```
 
 ## Project structure

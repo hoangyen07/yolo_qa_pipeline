@@ -69,15 +69,28 @@ def check_quality(report: dict, baseline: dict, thresholds: dict) -> list[str]:
     Compare an evaluation report with a baseline from the same dataset.
 
     Raises:
-        ValueError: If the reports come from different datasets.
+        ValueError: If the reports come from different datasets or versions.
     """
     if report["dataset"] != baseline["dataset"]:
         raise ValueError(
             f"Cannot compare {report['dataset']} with {baseline['dataset']}"
         )
+    version_change = _find_version_change(report, baseline)
+    if version_change:
+        raise ValueError(f"{version_change}; create a new baseline")
 
     return find_regressions(
         report["metrics"], baseline["metrics"], thresholds["max_drop"]
+    )
+
+
+def _find_version_change(report: dict, baseline: dict) -> str | None:
+    new, old = report.get("dataset_version"), baseline.get("dataset_version")
+    if new == old:
+        return None
+    return (
+        f"{report['dataset']} changed from version {old} to {new}, "
+        "so scores are not comparable"
     )
 
 
@@ -88,10 +101,11 @@ def save_baseline(
     Store a report as the new baseline, unless it lowers a gated metric.
 
     Repeated small drops would each pass the gate but add up, so any drop needs
-    a reason, which is stored with the baseline.
+    a reason, which is stored with the baseline. A new dataset version needs one
+    too, because a drop could not be noticed.
 
     Returns:
-        One message per lowered metric if the baseline was not saved, or an
+        The problems that need a reason if the baseline was not saved, or an
         empty list if it was.
 
     Raises:
@@ -102,9 +116,17 @@ def save_baseline(
 
     check_quality(report, report, no_drop)  # rejects missing or invalid scores
     if path.exists():
-        drops = check_quality(report, load_json(path), no_drop)
-        if drops and not reason:
-            return drops
+        baseline = load_json(path)
+        version_change = None
+        if report["dataset"] == baseline["dataset"]:
+            version_change = _find_version_change(report, baseline)
+        problems = (
+            [version_change]
+            if version_change
+            else check_quality(report, baseline, no_drop)
+        )
+        if problems and not reason:
+            return problems
 
     save_json(path, {**report, "reason": reason} if reason else report)
     return []
