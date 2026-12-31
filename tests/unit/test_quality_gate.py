@@ -137,6 +137,14 @@ def test_different_dataset_versions_cannot_be_compared():
         check_quality(report, baseline, THRESHOLDS)
 
 
+def test_different_files_under_the_same_version_cannot_be_compared():
+    report = {**make_report(0.5), "dataset_version": "1.0.0", "dataset_fingerprint": "b"}
+    baseline = {**report, "dataset_fingerprint": "a"}
+
+    with pytest.raises(ValueError, match="different files"):
+        check_quality(report, baseline, THRESHOLDS)
+
+
 def test_baseline_for_a_new_dataset_version_needs_a_reason(baseline_path):
     report = {**make_report(0.9), "dataset_version": "1.1.0"}
 

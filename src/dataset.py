@@ -1,5 +1,4 @@
 """Validation for a dataset folder described by a manifest.json file."""
-import hashlib
 import json
 import shutil
 import tempfile
@@ -9,15 +8,16 @@ from pathlib import Path
 
 from PIL import Image
 
+from src.artifacts import calculate_sha256
 from src.labels import find_label_errors, parse_labels
-
-
-def file_sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def load_manifest(root: Path) -> dict:
     return json.loads((root / "manifest.json").read_text())
+
+
+def smoke_ids(manifest: dict) -> list[str]:
+    return [entry["id"] for entry in manifest["images"] if entry["smoke"]]
 
 
 @contextmanager
@@ -84,7 +84,7 @@ def find_dataset_errors(root: Path, check_images: bool = True) -> list[str]:
         image = root / "images" / f"{entry['id']}.jpg"
         if check_images and image.exists():
             problem = find_image_error(image)
-            if problem is None and file_sha256(image) != entry["image_sha256"]:
+            if problem is None and calculate_sha256(image) != entry["image_sha256"]:
                 problem = "image does not match manifest checksum"
             if problem is not None:
                 errors.append(f"{image.name}: {problem}")
@@ -105,6 +105,6 @@ def _find_label_file_errors(path: Path, entry: dict) -> list[str]:
     problems = find_label_errors(text)
     if not problems and len(parse_labels(text)) != entry["objects"]:
         problems.append(f"expected {entry['objects']} objects")
-    if file_sha256(path) != entry["label_sha256"]:
+    if calculate_sha256(path) != entry["label_sha256"]:
         problems.append("label does not match manifest checksum")
     return [f"{path.name}: {problem}" for problem in problems]

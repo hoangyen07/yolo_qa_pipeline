@@ -17,7 +17,7 @@ from src.evaluation import (
     score_class_average,
     score_overall,
 )
-from src.inference import load_model
+from src.inference import load_model, load_project_model
 from src.paths import GOLDEN_DIR, MODEL_PATH
 
 DEFAULT_CONFIDENCE = 0.25
@@ -48,7 +48,7 @@ def score_with_ultralytics(
 
 
 def main() -> None:
-    samples = load_samples(load_model(MODEL_PATH), GOLDEN_DIR)
+    samples = load_samples(load_project_model(), GOLDEN_DIR)
     precision, recall, confidence = score_with_ultralytics(MODEL_PATH, GOLDEN_DIR)
 
     rows = [

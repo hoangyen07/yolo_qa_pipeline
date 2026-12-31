@@ -17,6 +17,7 @@ SCORES = {
     "model": {"name": "model.pt"},
     "dataset": "smoke",
     "dataset_version": "1.0.0",
+    "dataset_fingerprint": "abc",
     "settings": {"imgsz": 640},
     "metrics": {"precision": 0.7, "map50": 0.5},
     "classes": {"person": {"support": 26, "recall": 0.8}},
@@ -71,6 +72,8 @@ def test_report_of_a_good_run(run):
     assert report["tests"]["passed"] == 1
     assert report["thresholds"] == THRESHOLDS
     evaluation = report["evaluations"][0]
+    assert evaluation["dataset_fingerprint"] == "abc"
+    assert evaluation["model"] == evaluation["baseline"]["model"] == SCORES["model"]
     assert evaluation["metrics"] == SCORES["metrics"]
     assert evaluation["baseline"]["metrics"] == SCORES["metrics"]
     assert evaluation["gate"]["result"] == "PASSED"

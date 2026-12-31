@@ -24,8 +24,8 @@ from src.benchmark import (
     summarize_latencies,
     warm_up,
 )
-from src.inference import load_model, predict
-from src.paths import ARTIFACTS_DIR, MODEL_PATH, PERFORMANCE_PATH, SAMPLE_IMAGE
+from src.inference import load_project_model, predict
+from src.paths import ARTIFACTS_DIR, PERFORMANCE_PATH, SAMPLE_IMAGE
 from src.quality_gate import load_json, save_json
 from src.resource_monitor import MEGABYTE, ResourceMonitor
 
@@ -93,7 +93,7 @@ def main() -> int:
 
     mode = "stress" if args.stress else "benchmark"
     config = load_json(PERFORMANCE_PATH)[mode]
-    report = run_benchmark(load_model(MODEL_PATH), config, args.imgsz, args.threads)
+    report = run_benchmark(load_project_model(), config, args.imgsz, args.threads)
     save_json(OUTPUT_DIR / f"{mode}.json", report)
 
     for section in ("environment", "results"):

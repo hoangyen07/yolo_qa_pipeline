@@ -1,13 +1,14 @@
 # CI quality gate
 
-[`pr-quality-gate.yml`](../.github/workflows/pr-quality-gate.yml) runs on every pull request to `main`, and by hand from the Actions tab.
+[`pr-quality-gate.yml`](../.github/workflows/pr-quality-gate.yml) runs on every pull request to `main`, on every push to `main`, and by hand from the Actions tab.
 
 ```mermaid
 flowchart LR
-    B[Build the<br/>CPU image] --> F[Fetch model<br/>and images] --> S[run_tests.sh smoke] --> U[Upload reports] --> C[Comment metrics<br/>on the PR]
+    B[Build the<br/>CPU image] --> F[Restore or fetch,<br/>then verify<br/>model and images] --> S[run_tests.sh smoke] --> U[Upload reports] --> C[Comment metrics<br/>on the PR]
 ```
 
 - The smoke step is stopped after 4 minutes, and the whole job after 15.
+- Docker layers, the model and the images are [cached](caching.md). Restored files are verified by checksum before use.
 - A new push cancels the previous run of the same pull request.
 - The reports are uploaded even when tests fail.
 - The gate result is in `quality-report.json`. Missing, damaged or invalid scores (such as NaN) count as failed, so a run without an accuracy check cannot turn green.

@@ -43,6 +43,7 @@ The golden set deliberately includes small objects, crowded scenes, occlusion an
 |---|---|
 | Accuracy | Precision, recall and mAP (mean average precision) against a baseline |
 | Data | Invalid labels, dataset version and checksum |
+| Assets | [SHA-256 of the model and a fingerprint of each dataset](docs/caching.md), verified before inference |
 | Speed | p50/p95 latency and FPS, measured after warm-up |
 | Resources | CPU and RAM use, including RAM growth over a 10–15 minute stress run |
 
@@ -147,12 +148,13 @@ The gate was tried on one valid change and two deliberately bad ones. GitHub blo
 | [#2](https://github.com/hoangyen07/yolo_qa_pipeline/pull/2) | Adds a failing test | [Failed](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52918283930) |
 | [#3](https://github.com/hoangyen07/yolo_qa_pipeline/pull/3) | Lowers `imgsz` from 640 to 160 | [Failed](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52918331463) |
 
-To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) for the checks and limits.
+To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) for the checks and limits, and [docs/caching.md](docs/caching.md) for how cached files are verified.
 
 ## Project structure
 
 ```text
 ├── assets/
+│   ├── assets_manifest.json  # Checksums of the model and datasets
 │   ├── models/         # Model weights (not committed)
 │   └── datasets/
 │       ├── golden/     # Reviewed golden set

@@ -1,25 +1,29 @@
-"""Check that the model weights and golden images are in place, without downloading.
+"""Verify the model and golden dataset by checksum, without downloading anything.
 
 Usage:
     python -m scripts.check_assets
 """
 import sys
 
-from src.dataset import file_sha256
-from src.paths import GOLDEN_DIR, MODEL_PATH, MODEL_SHA256
+from src.artifacts import ArtifactError, verify_checksum, verify_dataset
+from src.paths import ASSETS_MANIFEST_PATH, GOLDEN_DIR, MODEL_PATH
+from src.quality_gate import load_json
 
 
 def find_asset_errors() -> list[str]:
+    assets = load_json(ASSETS_MANIFEST_PATH)
     errors = []
-    if not MODEL_PATH.is_file():
+    try:
+        verify_checksum(MODEL_PATH, assets["model"]["sha256"])
+    except FileNotFoundError:
         errors.append(f"Missing {MODEL_PATH}; run: python -m scripts.prepare_model")
-    elif file_sha256(MODEL_PATH) != MODEL_SHA256:
-        errors.append(f"Unexpected weights in {MODEL_PATH}: checksum does not match")
+    except ArtifactError as error:
+        errors.append(str(error))
 
-    if not any((GOLDEN_DIR / "images").glob("*.jpg")):
-        errors.append(
-            f"Missing images in {GOLDEN_DIR}; run: python -m scripts.prepare_golden"
-        )
+    try:
+        verify_dataset(GOLDEN_DIR, assets["datasets"]["golden"]["fingerprint"])
+    except ArtifactError as error:
+        errors.append(f"{error}\nIf images are missing, run: python -m scripts.prepare_golden")
     return errors
 
 

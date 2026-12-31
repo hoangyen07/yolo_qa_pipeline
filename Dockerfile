@@ -20,8 +20,6 @@ RUN grep -E '^torch(vision)?==' requirements.txt > /tmp/torch.txt \
     && pip install -r requirements.txt \
     && pip check
 
-COPY . .
-
 ENV PERFORMANCE_CONFIG=configs/performance_thresholds_docker.json \
     PYTEST_ADDOPTS="-p no:cacheprovider"
 
@@ -29,6 +27,9 @@ ENV PERFORMANCE_CONFIG=configs/performance_thresholds_docker.json \
 RUN useradd --create-home tester \
     && mkdir -p reports \
     && chown tester reports
+
+# Last, because it changes most often: every layer above stays cached
+COPY . .
 USER tester
 
 ENTRYPOINT ["./run_tests.sh"]

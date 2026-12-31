@@ -8,7 +8,8 @@ Usage:
 import argparse
 import json
 
-from src.dataset import file_sha256, load_manifest
+from src.artifacts import calculate_sha256
+from src.dataset import load_manifest
 from src.labels import parse_labels
 from src.paths import GOLDEN_DIR
 
@@ -27,8 +28,8 @@ def main() -> None:
             "id": label.stem,
             "objects": len(parse_labels(label.read_text())),
             "smoke": label.stem in smoke,
-            "label_sha256": file_sha256(label),
-            "image_sha256": file_sha256(GOLDEN_DIR / "images" / f"{label.stem}.jpg"),
+            "label_sha256": calculate_sha256(label),
+            "image_sha256": calculate_sha256(GOLDEN_DIR / "images" / f"{label.stem}.jpg"),
         }
         for label in sorted((GOLDEN_DIR / "labels").glob("*.txt"))
     ]

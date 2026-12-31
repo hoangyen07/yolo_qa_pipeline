@@ -9,8 +9,8 @@ Usage:
 from statistics import median
 
 from scripts.benchmark_model import OUTPUT_DIR, describe_environment, run_benchmark
-from src.inference import load_model
-from src.paths import MODEL_PATH, PERFORMANCE_PATH
+from src.inference import load_project_model
+from src.paths import PERFORMANCE_PATH
 from src.quality_gate import load_json, save_json
 
 ROUNDS = 3
@@ -24,7 +24,7 @@ METRICS = ("p50_ms", "p95_ms", "p99_ms", "fps", "cpu_mean_percent", "rss_peak_mb
 
 def main() -> None:
     config = load_json(PERFORMANCE_PATH)["benchmark"]
-    model = load_model(MODEL_PATH)
+    model = load_project_model()
     rounds = {name: [] for name in CONFIGURATIONS}
 
     for _ in range(ROUNDS):

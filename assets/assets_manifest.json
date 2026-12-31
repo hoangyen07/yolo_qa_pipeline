@@ -1,0 +1,24 @@
+{
+  "model": {
+    "name": "yolo26n.pt",
+    "source": "Ultralytics release assets v8.4.0",
+    "size_bytes": 5544453,
+    "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+  },
+  "datasets": {
+    "smoke": {
+      "version": "1.0.0",
+      "images": 16,
+      "fingerprint": "98c61a8eee7af44e8426ea66928644f534f68e3b66ace0c967ea96b531e44338"
+    },
+    "golden": {
+      "version": "1.0.0",
+      "images": 50,
+      "fingerprint": "55c8e32e4f36e679eeb4dcb8dfa1cb6193ed97c47580c5f0d913715041655ba1"
+    },
+    "coco128": {
+      "images": 128,
+      "fingerprint": "f08b4d88706be5c6966f07d6fa766abbf09e7f1f00d559ddd8099498e1ced89e"
+    }
+  }
+}

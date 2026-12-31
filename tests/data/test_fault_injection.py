@@ -4,7 +4,8 @@ import json
 import pytest
 from PIL import Image
 
-from src.dataset import file_sha256, find_dataset_errors
+from src.artifacts import calculate_sha256
+from src.dataset import find_dataset_errors
 
 
 @pytest.fixture
@@ -21,8 +22,8 @@ def dataset(tmp_path):
         entries.append({
             "id": name,
             "objects": len(text.splitlines()),
-            "label_sha256": file_sha256(label),
-            "image_sha256": file_sha256(image),
+            "label_sha256": calculate_sha256(label),
+            "image_sha256": calculate_sha256(image),
         })
     (tmp_path / "manifest.json").write_text(json.dumps({"images": entries}))
     return tmp_path

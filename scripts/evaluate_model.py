@@ -18,16 +18,25 @@ from pathlib import Path
 
 import torch
 import ultralytics
+from ultralytics.data.utils import check_det_dataset
 
+from src.artifacts import ArtifactError, calculate_sha256, verify_dataset
 from src.class_metrics import extract_class_metrics
 from src.dataset import (
-    file_sha256,
     find_dataset_errors,
     load_manifest,
+    smoke_ids,
     temporary_yolo_dataset,
 )
-from src.inference import load_model
-from src.paths import ARTIFACTS_DIR, BASELINE_DIR, GOLDEN_DIR, MODEL_PATH, THRESHOLDS_PATH
+from src.inference import load_model, load_project_model
+from src.paths import (
+    ARTIFACTS_DIR,
+    ASSETS_MANIFEST_PATH,
+    BASELINE_DIR,
+    GOLDEN_DIR,
+    MODEL_PATH,
+    THRESHOLDS_PATH,
+)
 from src.quality_gate import (
     check_quality,
     evaluate_class_quality,
@@ -75,26 +84,36 @@ def evaluate(
 
     Raises:
         ValueError: If the dataset name is unknown.
-        DatasetError: If the golden dataset is damaged.
+        DatasetError: If the dataset is damaged.
         FileNotFoundError: If the model file is missing.
+        ArtifactError: If the project model has the wrong checksum.
     """
     if dataset not in DATASETS:
         raise ValueError(f"Unknown dataset: {dataset}")
-    if dataset != "coco128":
-        check_golden(GOLDEN_DIR)
+    fingerprint = load_json(ASSETS_MANIFEST_PATH)["datasets"][dataset]["fingerprint"]
+    root, image_ids = GOLDEN_DIR, None
+    if dataset == "coco128":
+        root = Path(check_det_dataset("coco128.yaml")["path"])
+    else:
+        check_golden(root)  # names the damaged file, unlike the fingerprint
+        if dataset == "smoke":
+            image_ids = smoke_ids(load_manifest(root))
+    try:
+        verify_dataset(root, fingerprint, image_ids)
+    except ArtifactError as error:
+        raise DatasetError(
+            f"{error}\nAfter an intended change, run: "
+            "python -m scripts.update_assets_manifest"
+        ) from error
 
-    model = load_model(model_path)
-    dataset_info = {"dataset": dataset}
+    # Another model may be passed on purpose, but the project's own is pinned
+    is_project_model = model_path.resolve() == MODEL_PATH.resolve()
+    model = load_project_model() if is_project_model else load_model(model_path)
+    dataset_info = {"dataset": dataset, "dataset_fingerprint": fingerprint}
     data = nullcontext("coco128.yaml")  # built into Ultralytics, has no version
     if dataset != "coco128":
-        manifest = load_manifest(GOLDEN_DIR)
-        dataset_info["dataset_version"] = manifest["version"]
-        image_ids = [
-            entry["id"]
-            for entry in manifest["images"]
-            if dataset == "golden" or entry["smoke"]
-        ]
-        data = temporary_yolo_dataset(GOLDEN_DIR, model.names, image_ids)
+        dataset_info["dataset_version"] = load_manifest(root)["version"]
+        data = temporary_yolo_dataset(root, model.names, image_ids)
 
     with data as config:
         results = model.val(
@@ -109,7 +128,7 @@ def evaluate(
             name=dataset,
         )
     return {
-        "model": {"name": model_path.name, "sha256": file_sha256(model_path)},
+        "model": {"name": model_path.name, "sha256": calculate_sha256(model_path)},
         **dataset_info,
         "settings": {"imgsz": imgsz, "batch": BATCH_SIZE, "device": "cpu"},
         "versions": {
@@ -172,7 +191,7 @@ def main() -> int:
     except DatasetError as error:
         print(f"{error}\n\nDataset check: FAILED, model not evaluated")
         return 1
-    except FileNotFoundError as error:
+    except (ArtifactError, FileNotFoundError) as error:
         print(error)
         return 1
 

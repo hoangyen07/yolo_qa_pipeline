@@ -91,16 +91,18 @@ objects.
 
 1. Edit the labels and update this file, including the version: patch for label
    fixes, minor for added or removed images, major for new labelling rules.
-2. Rebuild the manifest from the repository root:
+2. Rebuild the manifest and the dataset fingerprints from the repository root:
 
    ```bash
    python -m scripts.update_manifest --version X.Y.Z
+   python -m scripts.update_assets_manifest
    ```
 
 3. Run `pytest tests/data`.
-4. Create a new baseline. Scores from different versions are not comparable.
+4. Create new baselines. Scores from different versions are not comparable.
 
    ```bash
+   python -m scripts.evaluate_model --dataset smoke --save-baseline --reason "what changed"
    python -m scripts.evaluate_model --dataset golden --save-baseline --reason "what changed"
    ```
 
