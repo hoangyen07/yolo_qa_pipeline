@@ -6,7 +6,7 @@ A change to a detection model can pass every unit test and still make the model 
 
 **Target:** a pass/fail verdict with a metrics report on every PR, in 4 minutes or less.
 
-> **Status: in development.** Inference, detection metrics, dataset checks and the accuracy and performance gates run locally today. The components below are the target design; the [roadmap](#roadmap) shows what is built.
+> **Status: in development.** Every pull request runs the tests and the accuracy gate on the smoke set. The golden set, COCO128 and the speed tests still run on request only. The components below are the target design; the [roadmap](#roadmap) shows what is built.
 
 ## How it works
 
@@ -124,7 +124,17 @@ See [docs/docker.md](docs/docker.md) for a comparison of local and Docker result
 
 ### CI
 
-Every pull request to `main` builds the Docker image and runs the smoke suite. To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) for the checks, limits and how the gate is verified.
+Every pull request to `main` builds the Docker image and runs the smoke suite, a required check on `main`. The whole job takes about 1.5 minutes, of which the suite takes 13 seconds.
+
+The gate was tried on one valid change and two deliberately bad ones. GitHub blocked both bad ones from merging:
+
+| Pull request | Change | Result |
+|---|---|---|
+| [#1](https://github.com/hoangyen07/yolo_qa_pipeline/pull/1) | Adds the workflow | [Passed](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52917788326) |
+| [#2](https://github.com/hoangyen07/yolo_qa_pipeline/pull/2) | Adds a failing test | [Failed](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52918283930) |
+| [#3](https://github.com/hoangyen07/yolo_qa_pipeline/pull/3) | Lowers `imgsz` from 640 to 160 | [Failed](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52918331463) |
+
+To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) for the checks and limits.
 
 ## Project structure
 
@@ -162,7 +172,8 @@ Every pull request to `main` builds the Docker image and runs the smoke suite. T
 **Automation**
 - [x] Latency, FPS, CPU and RAM benchmarks with a JSON report
 - [x] CPU Docker image and one test command shared by local runs and CI
-- [ ] GitHub Actions quality gate with a metrics summary on each PR
+- [x] GitHub Actions quality gate, required on each PR
+- [ ] Metrics summary on each PR
 
 **Optimization**
 - [ ] Docker layer, model and dataset caching
@@ -172,6 +183,6 @@ Every pull request to `main` builds the Docker image and runs the smoke suite. T
 
 ## Tech stack
 
-**In use:** Python, PyTorch, Ultralytics YOLO26, pytest, psutil, Docker
+**In use:** Python, PyTorch, Ultralytics YOLO26, pytest, psutil, Docker, GitHub Actions
 
-**Planned:** GitHub Actions, ONNX
+**Planned:** ONNX
