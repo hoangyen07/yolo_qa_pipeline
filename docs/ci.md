@@ -10,6 +10,7 @@ flowchart LR
 - The smoke step is stopped after 4 minutes, and the whole job after 15.
 - A new push cancels the previous run of the same pull request.
 - The reports are uploaded even when tests fail.
+- The gate result is in `quality-report.json`. Missing, damaged or invalid scores (such as NaN) count as failed, so a run without an accuracy check cannot turn green.
 - `summary.md` is shown on the run page and as one comment on the pull request, updated on every push. It lists failed tests, scores against the baseline and critical classes.
 - The comment comes from a separate job. It has write access to pull requests but runs no code from them. Pull requests from forks get the run page only.
 
@@ -19,6 +20,7 @@ flowchart LR
 |---|---|
 | Unit, data, functional and integration tests | A changed label no longer matches its checksum |
 | Regression: compared with `baselines/yolo26n_smoke.json` | mAP50 drops by more than 0.02 |
+| Proof: the scores exist and are valid | The accuracy tests were removed or skipped |
 | Acceptance: fixed minimums | mAP50 is below 0.60, or recall for `person` is below 0.60 |
 
 The regression check follows the baseline; the acceptance check does not. If the baseline were lowered step by step, the minimum would still stop it.

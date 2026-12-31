@@ -10,7 +10,7 @@ from src.paths import PROJECT_ROOT
 FAKE_PYTHON = """#!/usr/bin/env bash
 printf '%s\\n' "$@" >> "$CALLS"
 if [ "$2" = scripts.check_assets ]; then exit "${ASSETS_EXIT:-0}"; fi
-if [ "$2" = scripts.write_summary ]; then exit "${SUMMARY_EXIT:-0}"; fi
+if [ "$2" = scripts.write_report ]; then exit "${REPORT_EXIT:-0}"; fi
 exit "${PYTEST_EXIT:-0}"
 """
 
@@ -62,7 +62,8 @@ def test_extra_options_reach_pytest(run):
 
     position = calls.index("-k")
     assert calls[position + 1] == "iou and not box"
-    assert position < calls.index("scripts.write_summary")
+    assert position < calls.index("scripts.write_report")
+    assert "--partial" in calls
 
 
 @pytest.mark.parametrize("suite", ["nightly", "Smoke", "", "-k"])
@@ -82,18 +83,18 @@ def test_pytest_exit_code_is_kept(run, code):
     assert calls[calls.index("--exit-code") + 1] == str(code)
 
 
-@pytest.mark.parametrize("code", [0, 1])
-def test_summary_error_does_not_change_the_result(run, code):
-    process, _ = run("smoke", PYTEST_EXIT=str(code), SUMMARY_EXIT="3")
+@pytest.mark.parametrize("pytest_code, expected", [(0, 1), (5, 5)])
+def test_failed_report_never_gives_a_green_run(run, pytest_code, expected):
+    process, calls = run("smoke", PYTEST_EXIT=str(pytest_code), REPORT_EXIT="1")
 
-    assert process.returncode == code
-    assert "Could not write summary.md" in process.stderr
+    assert process.returncode == expected
+    assert "--partial" not in calls
 
 
 def test_results_of_an_earlier_run_are_removed(run, tmp_path):
     reports = tmp_path / "reports"
     reports.mkdir()
-    for name in ("smoke.xml", "metrics-smoke.json", "summary.md"):
+    for name in ("smoke.xml", "metrics-smoke.json", "quality-report.json", "summary.md"):
         (reports / name).touch()
 
     run("smoke")
