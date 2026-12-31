@@ -3,7 +3,15 @@ name: PR quality gate
 on:
   pull_request:
     branches: [main]
+  # Fills the asset cache: a pull request can read that of main, not of other branches
+  push:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      corrupt_cache:
+        description: Damage the restored model, to show that it is detected
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,20 +32,51 @@ jobs:
         with:
           persist-credentials: false
 
+      # Without a layer cache, which was slower here: see docs/caching.md
       - name: Build the CPU image
         run: docker build -t yolo-qa .
 
-      # Runs in the image, so the runner needs no Python packages
-      - name: Fetch the model and images
+      # The key changes with every checksum, so an old model or dataset is never used
+      - name: Restore the model and images
+        id: assets
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            assets/models
+            assets/datasets/golden/images
+          key: assets-${{ hashFiles('assets/assets_manifest.json') }}
+
+      - name: Damage the restored model (demo)
+        if: ${{ inputs.corrupt_cache && steps.assets.outputs.cache-hit == 'true' }}
+        run: echo damaged >> assets/models/yolo26n.pt
+
+      # Verifies restored files and downloads only what is missing or wrong.
+      # Runs in the image, so the runner needs no Python packages.
+      - name: Verify or fetch the model and images
+        env:
+          CACHE_HIT: ${{ steps.assets.outputs.cache-hit || 'false' }}
         run: |
+          echo "Asset cache hit: $CACHE_HIT" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p assets/models assets/datasets/golden/images datasets reports
-          for script in prepare_model prepare_golden; do
+          run_script() {
             docker run --rm --user "$(id -u):$(id -g)" \
               -v "$PWD/assets/models:/app/assets/models" \
               -v "$PWD/assets/datasets/golden/images:/app/assets/datasets/golden/images" \
               -v "$PWD/datasets:/app/datasets" \
-              --entrypoint python yolo-qa -m "scripts.$script"
-          done
+              --entrypoint python yolo-qa -m "$@"
+          }
+          run_script scripts.prepare_model --replace-invalid
+          run_script scripts.prepare_golden
+
+      # Only reached with verified files, so a broken download is never cached
+      - name: Save the model and images
+        if: ${{ steps.assets.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: |
+            assets/models
+            assets/datasets/golden/images
+          key: ${{ steps.assets.outputs.cache-primary-key }}
 
       - name: Run the smoke suite
         timeout-minutes: 4

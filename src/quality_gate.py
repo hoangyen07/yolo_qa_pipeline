@@ -182,12 +182,13 @@ def check_quality(report: dict, baseline: dict, thresholds: dict) -> list[str]:
 
 def _find_version_change(report: dict, baseline: dict) -> str | None:
     new, old = report.get("dataset_version"), baseline.get("dataset_version")
-    if new == old:
+    if new != old:
+        change = f"changed from version {old} to {new}"
+    elif report.get("dataset_fingerprint") != baseline.get("dataset_fingerprint"):
+        change = "has different files than the baseline"
+    else:
         return None
-    return (
-        f"{report['dataset']} changed from version {old} to {new}, "
-        "so scores are not comparable"
-    )
+    return f"{report['dataset']} {change}, so scores are not comparable"
 
 
 def save_baseline(

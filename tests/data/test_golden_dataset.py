@@ -1,11 +1,13 @@
 """Integrity checks for the committed golden dataset."""
+import json
 import re
 
 import pytest
 
-from src.dataset import file_sha256, find_dataset_errors, find_image_error, load_manifest
+from src.artifacts import calculate_sha256
+from src.dataset import find_dataset_errors, find_image_error, load_manifest
 from src.labels import find_label_errors, parse_labels
-from src.paths import GOLDEN_DIR
+from src.paths import ASSETS_MANIFEST_PATH, GOLDEN_DIR
 
 IMAGE_DIR = GOLDEN_DIR / "images"
 LABEL_FILES = sorted((GOLDEN_DIR / "labels").glob("*.txt"))
@@ -23,6 +25,13 @@ needs_images = pytest.mark.skipif(
 
 def test_manifest_has_a_version():
     assert re.fullmatch(r"\d+\.\d+\.\d+", MANIFEST["version"])
+
+
+def test_assets_manifest_describes_this_version():
+    datasets = json.loads(ASSETS_MANIFEST_PATH.read_text())["datasets"]
+
+    assert datasets["golden"]["version"] == MANIFEST["version"]
+    assert datasets["smoke"]["version"] == MANIFEST["version"]
 
 
 def test_golden_has_50_unique_images():
@@ -59,7 +68,7 @@ def test_labels_match_checksums():
     changed = [
         path.name
         for path in LABEL_FILES
-        if file_sha256(path) != ENTRIES[path.stem]["label_sha256"]
+        if calculate_sha256(path) != ENTRIES[path.stem]["label_sha256"]
     ]
 
     assert changed == []

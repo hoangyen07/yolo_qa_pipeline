@@ -105,13 +105,14 @@ def _evaluate(
         problems += check_quality(report, baseline, thresholds)
         evaluation |= {
             "dataset_version": report.get("dataset_version"),
+            "dataset_fingerprint": report.get("dataset_fingerprint"),
             "model": report["model"],
             "settings": report["settings"],
             "metrics": {
                 name: value if _is_score(value) else None
                 for name, value in report["metrics"].items()
             },
-            "baseline": {key: baseline[key] for key in ("settings", "metrics")},
+            "baseline": {key: baseline[key] for key in ("model", "settings", "metrics")},
             "critical_classes": _critical_classes(report, baseline, thresholds),
         }
     except FileNotFoundError as error:
