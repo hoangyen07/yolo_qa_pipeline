@@ -84,5 +84,6 @@ On GitHub, one run each, with the model and golden images from the cache where a
 |---|---|---|
 | [`smoke`](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52929664090) | 7 s | 1 min 1 s |
 | [`full`](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52929499270) | 28 s | 1 min 38 s |
+| [`nightly`](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52930465157) | 1 min 40 s | 2 min 45 s |
 
-Both are within the 4-minute target for pull requests. Most of the time goes into building the image. `nightly` has not been measured there yet. The performance limits for Docker have not been checked on a GitHub runner either, so the first nightly runs may show that they need to change.
+`smoke` and `full` are within the 4-minute target for pull requests. Most of the time goes into building the image. The first nightly run also passed the performance limits for Docker. They were not chosen for GitHub runners and are wide, so they catch only severe slowdowns.
