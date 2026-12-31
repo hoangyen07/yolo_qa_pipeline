@@ -19,4 +19,5 @@ def test_gate_detects_a_degraded_model(degraded_report, baseline, thresholds):
     """The gate is only useful if a worse model actually fails it."""
     failures = check_quality(degraded_report, baseline, thresholds)
 
-    assert len(failures) == len(thresholds["max_drop"])
+    for metric in thresholds["max_drop"]:
+        assert any(failure.startswith(f"{metric}:") for failure in failures)

@@ -1,9 +1,23 @@
 """Decide whether a model's scores are acceptable compared with a baseline."""
 import json
 import math
+from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 ROUNDING_DIGITS = 6  # 0.50 - 0.48 is slightly more than 0.02 in floating point
+
+
+class ClassStatus(Enum):
+    PASSED = "PASSED"
+    FAILED = "FAILED"
+    NOT_ENOUGH_DATA = "NOT ENOUGH DATA"
+
+
+@dataclass(frozen=True)
+class ClassResult:
+    status: ClassStatus
+    problems: tuple[str, ...] = ()
 
 
 def load_json(path: Path) -> dict:
@@ -64,9 +78,77 @@ def find_regressions(
     return failures
 
 
+def evaluate_class_quality(
+    current: dict[str, dict[str, float]],
+    baseline: dict[str, dict[str, float]],
+    config: dict,
+) -> dict[str, ClassResult]:
+    """
+    Judge each critical class on its own.
+
+    A class must reach its minimum recall and must not drop too far below the
+    baseline. With too few labelled objects, one object changes the score so
+    much that the class is reported as not judged, instead of passed or failed.
+
+    Args:
+        current: Class scores of the model being checked.
+        baseline: Accepted class scores.
+        config: min_support, max_drop for each metric, and min_recall for each
+            critical class.
+
+    Raises:
+        ValueError: If a limit or a baseline score is missing or unusable.
+    """
+    if config["min_support"] < 1:
+        raise ValueError(f"min_support must be positive, got {config['min_support']}")
+    if not config["min_recall"]:
+        raise ValueError("No critical classes to check")
+
+    results = {}
+    for name, min_recall in config["min_recall"].items():
+        if not 0 <= min_recall <= 1:
+            raise ValueError(f"{name}: min recall must be in [0, 1], got {min_recall}")
+
+        if name in baseline and name not in current:
+            results[name] = ClassResult(
+                ClassStatus.FAILED, (f"{name}: missing from the results",)
+            )
+            continue
+
+        support = current.get(name, {}).get("support", 0)
+        if support < config["min_support"]:
+            message = (
+                f"{name}: {support} labelled objects, needs {config['min_support']}"
+            )
+            results[name] = ClassResult(ClassStatus.NOT_ENOUGH_DATA, (message,))
+            continue
+
+        if name not in baseline:
+            raise ValueError(f"{name}: no baseline; create a new baseline")
+
+        problems = [
+            f"{name} {problem}"
+            for problem in find_regressions(
+                current[name], baseline[name], config["max_drop"]
+            )
+        ]
+        recall = current[name].get("recall", math.nan)
+        if recall < min_recall:
+            problems.append(
+                f"{name} recall: {recall:.4f} is below the minimum {min_recall:.4f}"
+            )
+        status = ClassStatus.FAILED if problems else ClassStatus.PASSED
+        results[name] = ClassResult(status, tuple(problems))
+
+    return results
+
+
 def check_quality(report: dict, baseline: dict, thresholds: dict) -> list[str]:
     """
     Compare an evaluation report with a baseline from the same dataset.
+
+    Critical classes are checked too if the thresholds define them. Classes with
+    too few objects are not failures; evaluate_class_quality reports them.
 
     Raises:
         ValueError: If the reports come from different datasets or versions.
@@ -79,9 +161,17 @@ def check_quality(report: dict, baseline: dict, thresholds: dict) -> list[str]:
     if version_change:
         raise ValueError(f"{version_change}; create a new baseline")
 
-    return find_regressions(
+    failures = find_regressions(
         report["metrics"], baseline["metrics"], thresholds["max_drop"]
     )
+    if "critical_classes" in thresholds:
+        class_results = evaluate_class_quality(
+            report["classes"], baseline.get("classes", {}), thresholds["critical_classes"]
+        )
+        for result in class_results.values():
+            if result.status is ClassStatus.FAILED:
+                failures += result.problems
+    return failures
 
 
 def _find_version_change(report: dict, baseline: dict) -> str | None:
@@ -112,7 +202,12 @@ def save_baseline(
         ValueError: If a new score is unusable or the dataset differs.
     """
     reason = (reason or "").strip()
-    no_drop = {"max_drop": dict.fromkeys(thresholds["max_drop"], 0)}
+    no_drop = {**thresholds, "max_drop": dict.fromkeys(thresholds["max_drop"], 0)}
+    if "critical_classes" in thresholds:
+        config = thresholds["critical_classes"]
+        no_drop["critical_classes"] = {
+            **config, "max_drop": dict.fromkeys(config["max_drop"], 0)
+        }
 
     check_quality(report, report, no_drop)  # rejects missing or invalid scores
     if path.exists():

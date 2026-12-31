@@ -2,5 +2,17 @@
   "max_drop": {
     "map50": 0.02,
     "map50_95": 0.02
+  },
+  "critical_classes": {
+    "min_support": 20,
+    "max_drop": {
+      "recall": 0.05,
+      "ap50": 0.05
+    },
+    "min_recall": {
+      "person": 0.6,
+      "car": 0.1,
+      "truck": 0.1
+    }
   }
 }

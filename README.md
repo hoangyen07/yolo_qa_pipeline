@@ -49,6 +49,7 @@ The golden set deliberately includes small objects, crowded scenes, occlusion an
 ## Design decisions
 
 - **Core metrics are written from scratch.** IoU (box overlap), box matching, precision and recall get their own code and unit tests, then a cross-check against Ultralytics' `model.val()`. The [remaining differences are explained](docs/metric_cross_check.md).
+- **Critical classes are gated on their own.** An average over 71 classes can hide a collapse in one that matters. Classes with too few labelled objects are reported as [not enough data](docs/class_quality.md) instead of passed.
 - **Each dataset has its own baseline.** Scores from different image sets are not comparable.
 - **Scores detect regressions, not real-world accuracy.** COCO128 comes from COCO's training images, which the pretrained model has already seen, so absolute scores will look optimistic. What matters is the change from the baseline.
 - **mAP is never averaged across data splits.** Predictions are merged first, then mAP is computed once.

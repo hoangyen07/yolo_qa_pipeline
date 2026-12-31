@@ -19,5 +19,504 @@
     "recall": 0.61165,
     "map50": 0.668739,
     "map50_95": 0.513755
+  },
+  "classes": {
+    "person": {
+      "support": 91,
+      "precision": 0.624051,
+      "recall": 0.758242,
+      "ap50": 0.731003,
+      "ap50_95": 0.50469
+    },
+    "bicycle": {
+      "support": 1,
+      "precision": 0.531782,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 1.0
+    },
+    "car": {
+      "support": 38,
+      "precision": 0.434841,
+      "recall": 0.131579,
+      "ap50": 0.206271,
+      "ap50_95": 0.093603
+    },
+    "motorcycle": {
+      "support": 2,
+      "precision": 0.801066,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.684488
+    },
+    "airplane": {
+      "support": 3,
+      "precision": 1.0,
+      "recall": 0.982546,
+      "ap50": 1.0,
+      "ap50_95": 0.89901
+    },
+    "bus": {
+      "support": 3,
+      "precision": 0.615588,
+      "recall": 0.333333,
+      "ap50": 0.385243,
+      "ap50_95": 0.33662
+    },
+    "train": {
+      "support": 1,
+      "precision": 0.426351,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.9
+    },
+    "truck": {
+      "support": 6,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ap50": 0.122112,
+      "ap50_95": 0.066975
+    },
+    "boat": {
+      "support": 1,
+      "precision": 0.334388,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.9
+    },
+    "traffic light": {
+      "support": 1,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.0,
+      "ap50_95": 0.0
+    },
+    "stop sign": {
+      "support": 1,
+      "precision": 0.888007,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.6
+    },
+    "bench": {
+      "support": 6,
+      "precision": 1.0,
+      "recall": 0.663409,
+      "ap50": 0.737703,
+      "ap50_95": 0.362296
+    },
+    "bird": {
+      "support": 8,
+      "precision": 0.799946,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.60511
+    },
+    "cat": {
+      "support": 1,
+      "precision": 0.585755,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 1.0
+    },
+    "dog": {
+      "support": 5,
+      "precision": 0.807056,
+      "recall": 0.842336,
+      "ap50": 0.966997,
+      "ap50_95": 0.668317
+    },
+    "horse": {
+      "support": 2,
+      "precision": 0.688637,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.80198
+    },
+    "elephant": {
+      "support": 2,
+      "precision": 0.431225,
+      "recall": 0.793674,
+      "ap50": 0.752475,
+      "ap50_95": 0.453465
+    },
+    "bear": {
+      "support": 1,
+      "precision": 0.567727,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.9
+    },
+    "zebra": {
+      "support": 1,
+      "precision": 0.566756,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 1.0
+    },
+    "giraffe": {
+      "support": 4,
+      "precision": 0.859673,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.720132
+    },
+    "backpack": {
+      "support": 2,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ap50": 0.166667,
+      "ap50_95": 0.070198
+    },
+    "umbrella": {
+      "support": 4,
+      "precision": 0.519135,
+      "recall": 0.25,
+      "ap50": 0.653465,
+      "ap50_95": 0.548426
+    },
+    "handbag": {
+      "support": 4,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ap50": 0.10082,
+      "ap50_95": 0.048288
+    },
+    "tie": {
+      "support": 2,
+      "precision": 0.700877,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.90099
+    },
+    "suitcase": {
+      "support": 3,
+      "precision": 0.549911,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.65602
+    },
+    "frisbee": {
+      "support": 1,
+      "precision": 0.360362,
+      "recall": 1.0,
+      "ap50": 0.5,
+      "ap50_95": 0.45
+    },
+    "skis": {
+      "support": 1,
+      "precision": 0.275391,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.215526
+    },
+    "snowboard": {
+      "support": 6,
+      "precision": 0.873374,
+      "recall": 0.833333,
+      "ap50": 0.915842,
+      "ap50_95": 0.647072
+    },
+    "sports ball": {
+      "support": 2,
+      "precision": 0.363318,
+      "recall": 0.5,
+      "ap50": 0.50495,
+      "ap50_95": 0.30297
+    },
+    "kite": {
+      "support": 6,
+      "precision": 0.588233,
+      "recall": 0.666667,
+      "ap50": 0.638696,
+      "ap50_95": 0.291736
+    },
+    "baseball bat": {
+      "support": 1,
+      "precision": 0.028949,
+      "recall": 0.086848,
+      "ap50": 0.333333,
+      "ap50_95": 0.080952
+    },
+    "baseball glove": {
+      "support": 2,
+      "precision": 0.634073,
+      "recall": 0.5,
+      "ap50": 0.50495,
+      "ap50_95": 0.353465
+    },
+    "skateboard": {
+      "support": 4,
+      "precision": 0.427014,
+      "recall": 0.25,
+      "ap50": 0.288366,
+      "ap50_95": 0.209035
+    },
+    "tennis racket": {
+      "support": 1,
+      "precision": 0.577736,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.7
+    },
+    "bottle": {
+      "support": 13,
+      "precision": 0.534788,
+      "recall": 0.708126,
+      "ap50": 0.522026,
+      "ap50_95": 0.299027
+    },
+    "wine glass": {
+      "support": 9,
+      "precision": 0.333575,
+      "recall": 0.444444,
+      "ap50": 0.341178,
+      "ap50_95": 0.123547
+    },
+    "cup": {
+      "support": 28,
+      "precision": 0.489861,
+      "recall": 0.214286,
+      "ap50": 0.291399,
+      "ap50_95": 0.185601
+    },
+    "fork": {
+      "support": 3,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.078043,
+      "ap50_95": 0.041002
+    },
+    "knife": {
+      "support": 8,
+      "precision": 0.393697,
+      "recall": 0.488182,
+      "ap50": 0.388531,
+      "ap50_95": 0.195506
+    },
+    "spoon": {
+      "support": 12,
+      "precision": 0.476921,
+      "recall": 0.25,
+      "ap50": 0.319538,
+      "ap50_95": 0.199404
+    },
+    "bowl": {
+      "support": 11,
+      "precision": 0.561222,
+      "recall": 0.454545,
+      "ap50": 0.404822,
+      "ap50_95": 0.353178
+    },
+    "banana": {
+      "support": 1,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.2,
+      "ap50_95": 0.16
+    },
+    "sandwich": {
+      "support": 2,
+      "precision": 0.363392,
+      "recall": 1.0,
+      "ap50": 0.70297,
+      "ap50_95": 0.70297
+    },
+    "orange": {
+      "support": 4,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.794908,
+      "ap50_95": 0.619802
+    },
+    "broccoli": {
+      "support": 1,
+      "precision": 0.446411,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.9
+    },
+    "carrot": {
+      "support": 2,
+      "precision": 0.347588,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.825248
+    },
+    "hot dog": {
+      "support": 2,
+      "precision": 0.526286,
+      "recall": 1.0,
+      "ap50": 0.834983,
+      "ap50_95": 0.834983
+    },
+    "pizza": {
+      "support": 1,
+      "precision": 0.196275,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.8
+    },
+    "donut": {
+      "support": 1,
+      "precision": 0.628188,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 1.0
+    },
+    "cake": {
+      "support": 2,
+      "precision": 0.480539,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.825248
+    },
+    "chair": {
+      "support": 9,
+      "precision": 0.579502,
+      "recall": 0.444444,
+      "ap50": 0.551878,
+      "ap50_95": 0.438081
+    },
+    "couch": {
+      "support": 3,
+      "precision": 0.546786,
+      "recall": 0.666667,
+      "ap50": 0.865347,
+      "ap50_95": 0.652673
+    },
+    "potted plant": {
+      "support": 6,
+      "precision": 0.697981,
+      "recall": 0.776267,
+      "ap50": 0.786421,
+      "ap50_95": 0.535936
+    },
+    "bed": {
+      "support": 1,
+      "precision": 0.636048,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.8
+    },
+    "dining table": {
+      "support": 8,
+      "precision": 0.461005,
+      "recall": 0.625,
+      "ap50": 0.520545,
+      "ap50_95": 0.325817
+    },
+    "toilet": {
+      "support": 1,
+      "precision": 0.567865,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 1.0
+    },
+    "tv": {
+      "support": 1,
+      "precision": 0.396696,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.9
+    },
+    "laptop": {
+      "support": 1,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 1.0,
+      "ap50_95": 0.8
+    },
+    "mouse": {
+      "support": 2,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.056106,
+      "ap50_95": 0.039274
+    },
+    "remote": {
+      "support": 5,
+      "precision": 0.508109,
+      "recall": 0.2,
+      "ap50": 0.391036,
+      "ap50_95": 0.333823
+    },
+    "cell phone": {
+      "support": 3,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.037404,
+      "ap50_95": 0.007481
+    },
+    "microwave": {
+      "support": 2,
+      "precision": 0.536231,
+      "recall": 1.0,
+      "ap50": 0.834983,
+      "ap50_95": 0.718482
+    },
+    "oven": {
+      "support": 1,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.0,
+      "ap50_95": 0.0
+    },
+    "sink": {
+      "support": 2,
+      "precision": 0.256076,
+      "recall": 0.384115,
+      "ap50": 0.234323,
+      "ap50_95": 0.174257
+    },
+    "refrigerator": {
+      "support": 1,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 1.0,
+      "ap50_95": 0.8
+    },
+    "book": {
+      "support": 25,
+      "precision": 0.325225,
+      "recall": 0.2,
+      "ap50": 0.289258,
+      "ap50_95": 0.146361
+    },
+    "clock": {
+      "support": 4,
+      "precision": 0.666004,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.869059
+    },
+    "vase": {
+      "support": 1,
+      "precision": 0.239527,
+      "recall": 1.0,
+      "ap50": 1.0,
+      "ap50_95": 0.9
+    },
+    "scissors": {
+      "support": 1,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.0,
+      "ap50_95": 0.0
+    },
+    "teddy bear": {
+      "support": 3,
+      "precision": 1.0,
+      "recall": 0.0,
+      "ap50": 0.525895,
+      "ap50_95": 0.402589
+    },
+    "toothbrush": {
+      "support": 2,
+      "precision": 1.0,
+      "recall": 0.979078,
+      "ap50": 1.0,
+      "ap50_95": 0.595898
+    }
   }
 }

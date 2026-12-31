@@ -18,6 +18,7 @@ from pathlib import Path
 import torch
 import ultralytics
 
+from src.class_metrics import extract_class_metrics
 from src.dataset import (
     file_sha256,
     find_dataset_errors,
@@ -26,7 +27,13 @@ from src.dataset import (
 )
 from src.inference import load_model
 from src.paths import ARTIFACTS_DIR, BASELINE_DIR, GOLDEN_DIR, MODEL_PATH, THRESHOLDS_PATH
-from src.quality_gate import check_quality, load_json, save_baseline, save_json
+from src.quality_gate import (
+    check_quality,
+    evaluate_class_quality,
+    load_json,
+    save_baseline,
+    save_json,
+)
 
 OUTPUT_DIR = ARTIFACTS_DIR / "evaluation"
 
@@ -108,6 +115,7 @@ def evaluate(
             "map50": round(float(results.box.map50), 6),
             "map50_95": round(float(results.box.map), 6),
         },
+        "classes": extract_class_metrics(results),
     }
 
 
@@ -116,6 +124,19 @@ def print_comparison(report: dict, baseline: dict) -> None:
     for name, expected in baseline["metrics"].items():
         actual = report["metrics"][name]
         print(f"{name:<12}{expected:>10.4f}{actual:>10.4f}{actual - expected:>+10.4f}")
+
+
+def print_critical_classes(report: dict, baseline: dict, config: dict) -> None:
+    results = evaluate_class_quality(report["classes"], baseline["classes"], config)
+    print(f"\n{'Class':<12}{'Objects':>10}{'Baseline':>10}{'Recall':>10}  Status")
+    for name, result in results.items():
+        current = report["classes"].get(name, {})
+        expected = baseline["classes"].get(name, {}).get("recall", float("nan"))
+        recall = current.get("recall", float("nan"))
+        print(
+            f"{name:<12}{current.get('support', 0):>10}{expected:>10.4f}"
+            f"{recall:>10.4f}  {result.status.value}"
+        )
 
 
 def main() -> int:
@@ -164,6 +185,9 @@ def main() -> int:
     failures = check_quality(report, baseline, thresholds)
 
     print_comparison(report, baseline)
+    print_critical_classes(report, baseline, thresholds["critical_classes"])
+    if failures:
+        print()
     for failure in failures:
         print(f"FAIL {failure}")
     print("\nQuality gate:", "FAILED" if failures else "PASSED")
