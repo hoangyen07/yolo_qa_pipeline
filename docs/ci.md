@@ -8,7 +8,7 @@ flowchart LR
 ```
 
 - The smoke step is stopped after 4 minutes, and the whole job after 15.
-- Docker layers, the model and the images are [cached](caching.md). Restored files are verified by checksum before use.
+- The model and the images are [cached](caching.md). Restored files are verified by checksum before use.
 - A new push cancels the previous run of the same pull request.
 - The reports are uploaded even when tests fail.
 - The gate result is in `quality-report.json`. Missing, damaged or invalid scores (such as NaN) count as failed, so a run without an accuracy check cannot turn green.

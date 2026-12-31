@@ -3,7 +3,7 @@ name: PR quality gate
 on:
   pull_request:
     branches: [main]
-  # Fills the caches: a pull request can read those of main, not of other branches
+  # Fills the asset cache: a pull request can read that of main, not of other branches
   push:
     branches: [main]
   workflow_dispatch:
@@ -32,16 +32,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: docker/setup-buildx-action@v4.4.1
-
+      # Without a layer cache, which was slower here: see docs/caching.md
       - name: Build the CPU image
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: .
-          tags: yolo-qa
-          load: true
-          cache-from: type=gha
-          cache-to: type=gha,ignore-error=true
+        run: docker build -t yolo-qa .
 
       # The key changes with every checksum, so an old model or dataset is never used
       - name: Restore the model and images

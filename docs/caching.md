@@ -31,12 +31,9 @@ Both `prepare` commands can be repeated: with valid files they change nothing an
 
 A model passed with `--model` is not compared with the manifest, because evaluating a candidate is the purpose of that option. Its checksum is still in the report.
 
-## CI caches
+## CI cache
 
-| Cache | Reused while |
-|---|---|
-| Docker layers | `requirements.txt` and the steps above it are unchanged. The code is copied in the last layer |
-| Model and golden images | `assets_manifest.json` is unchanged, because its hash is the cache key |
+The model and golden images are cached. The hash of `assets_manifest.json` is the cache key, so the entry is reused until a checksum changes. Docker layers are not cached in CI, [because that was slower](#on-github).
 
 ```mermaid
 flowchart LR
@@ -48,7 +45,7 @@ flowchart LR
 ```
 
 - Assets are saved only after they were verified, so a broken download is never cached.
-- Runs on `main` fill the caches. GitHub lets a pull request read the caches of `main`, but not those of other pull requests.
+- Runs on `main` fill the cache. GitHub lets a pull request read the cache of `main`, but not those of other pull requests.
 - GitHub does not overwrite a cache entry. If one is damaged, each run repairs its own copy and still passes; delete the entry under **Actions → Caches** to fix it for good.
 
 ## Results
@@ -73,9 +70,20 @@ These are single runs, and download times depend on the network.
 
 ### On GitHub
 
-Without any cache, the job took 1 min 16 s in [this run](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52922550132): 52 s for the image, 6 s for the assets and 12 s for the smoke suite. That is already within the 4-minute target. The image is where a cache can save time; for the assets it mostly removes the dependency on two downloads.
+Measured on 31 December 2026, one run each:
 
-Runs with a warm cache have not been measured on GitHub yet. There, layers are downloaded from the cache service first, so the local build times do not carry over.
+| | [No cache](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52922550132) | [Cold: caches empty](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52924029484) | [Warm: caches used](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52925045455) |
+|---|---|---|---|
+| Set up Buildx | not used | 14 s | 9 s |
+| Build the image | 52 s | 171 s | 73 s |
+| Restore, fetch and verify assets | 6 s | 5 s | 13 s |
+| Smoke suite | 12 s | 14 s | 10 s |
+| **Whole job** | **1 min 16 s** | **3 min 40 s** | **1 min 59 s** |
+
+All three are within the 4-minute target, but caching did not make the job faster:
+
+- **Docker layers:** even a warm cache was slower than building from scratch, so this cache was removed. In Docker on one machine the layers are already on disk, which is why the local rebuild above takes 1.6 s.
+- **Model and images:** no time was saved here either. This cache stays because a hit needs no download from Ultralytics, so an outage there does not block pull requests.
 
 ### Repeat the demo on GitHub
 
