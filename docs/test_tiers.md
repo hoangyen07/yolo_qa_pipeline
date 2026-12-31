@@ -78,4 +78,11 @@ Test suites measured on 31 December 2026 on an Apple M4 Pro, one run each:
 | `full` | 12 s | 22 s, including the COCO128 download |
 | `nightly` | 76 s | not measured |
 
-On GitHub, the whole job took [1 min 11 s](caching.md#on-github) with the smoke suite as it was before the tiers. `full` and `nightly` have not been measured there yet. The performance limits for Docker have not been checked on a GitHub runner either, so the first nightly runs may show that they need to change.
+On GitHub, one run each, with the model and golden images from the cache where available:
+
+| Suite | Tests | Whole job |
+|---|---|---|
+| [`smoke`](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52929664090) | 7 s | 1 min 1 s |
+| [`full`](https://github.com/hoangyen07/yolo_qa_pipeline/actions/runs/52929499270) | 28 s | 1 min 38 s |
+
+Both are within the 4-minute target for pull requests. Most of the time goes into building the image. `nightly` has not been measured there yet. The performance limits for Docker have not been checked on a GitHub runner either, so the first nightly runs may show that they need to change.

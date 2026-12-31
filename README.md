@@ -139,7 +139,7 @@ See [docs/docker.md](docs/docker.md) for a comparison of local and Docker result
 
 ### CI
 
-Every pull request to `main` builds the Docker image and runs the smoke or full suite, a required check on `main`. With the smoke suite, the whole job takes about 1.5 minutes. The scores are posted as a comment on the pull request.
+Every pull request to `main` builds the Docker image and runs the smoke or full suite, a required check on `main`. The whole job took about 1 minute with the smoke suite and 1.6 minutes with the full suite. The scores are posted as a comment on the pull request.
 
 The gate was tried on one valid change and two deliberately bad ones. GitHub blocked both bad ones from merging:
 
