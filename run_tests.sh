@@ -9,10 +9,14 @@
 #   performance  latency, FPS, CPU and memory
 #   stress       60 seconds of constant load
 #
-# Writes <suite>.xml (JUnit), <suite>.log, summary.md and the accuracy scores as
-# metrics-<dataset>.json to reports/, or to REPORT_DIR.
+# Writes to reports/, or to REPORT_DIR:
+#   quality-report.json     scores, baselines, thresholds and the gate result
+#   summary.md              the same for people
+#   <suite>.xml, .log       JUnit results and log
+#   metrics-<dataset>.json  raw scores
 #
-# Exit codes: 0 passed, 1 tests failed or files are missing, 2 unknown suite,
+# Exit codes: 0 passed, 1 tests or quality gate failed, or files or results are
+# missing, 2 unknown suite,
 # 5 no tests collected. Other codes come from pytest.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -42,8 +46,13 @@ fi
 
 export REPORT_DIR="${REPORT_DIR:-reports}"  # the tests save their scores here
 mkdir -p "$REPORT_DIR"
-# Old results must not end up in the new summary
-rm -f "$REPORT_DIR/$suite.xml" "$REPORT_DIR"/metrics-*.json "$REPORT_DIR/summary.md"
+# Old results must not end up in the new report
+rm -f "$REPORT_DIR/$suite.xml" "$REPORT_DIR"/metrics-*.json \
+    "$REPORT_DIR/quality-report.json" "$REPORT_DIR/summary.md"
+
+# With extra pytest options only some tests may run, so scores can be absent
+partial=""
+if [ $# -gt 0 ]; then partial="--partial"; fi
 
 status=0
 "$PYTHON" -m pytest -m "$markers" \
@@ -51,9 +60,9 @@ status=0
     -o log_file="$REPORT_DIR/$suite.log" \
     "$@" || status=$?
 
-# The result of the tests decides, even if the summary cannot be written
-"$PYTHON" -m scripts.write_summary \
-    --suite "$suite" --exit-code "$status" --reports "$REPORT_DIR" \
-    || echo "Could not write summary.md" >&2
+# Passing tests are not enough: without a passing report the run fails too
+"$PYTHON" -m scripts.write_report --suite "$suite" --exit-code "$status" \
+    --reports "$REPORT_DIR" $partial \
+    || { if [ "$status" -eq 0 ]; then status=1; fi; }
 
 exit "$status"

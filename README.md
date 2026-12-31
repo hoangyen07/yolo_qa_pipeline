@@ -89,7 +89,7 @@ python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must
 
 ### Test suites
 
-`run_tests.sh` runs the same way locally and in Docker. It writes a JUnit XML report, a log and a Markdown summary to `reports/`.
+`run_tests.sh` runs the same way locally and in Docker. It writes [reports](#reports) to `reports/`.
 
 | Command | Runs |
 |---|---|
@@ -98,7 +98,20 @@ python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must
 | `./run_tests.sh performance` | 100 inferences: latency, FPS, CPU and memory ([results](docs/performance.md)) |
 | `./run_tests.sh stress` | 60 seconds of constant load |
 
-Exit codes: 0 passed, 1 tests failed or files are missing, 2 unknown suite, 5 no tests collected.
+Exit codes: 0 passed, 1 tests or quality gate failed, or files or results are missing, 2 unknown suite, 5 no tests collected.
+
+### Reports
+
+| File in `reports/` | Contents |
+|---|---|
+| `summary.md` | Result, problems and score tables, for people |
+| `quality-report.json` | Scores, baselines, thresholds and gate result, for tools |
+| `smoke.xml` | Every test in JUnit format |
+| `smoke.log` | Log of the run |
+
+For a pull request, the summary is posted as a comment and shown on the page of the workflow run ([example](https://github.com/hoangyen07/yolo_qa_pipeline/pull/5)). All files can be downloaded there as `smoke-reports`, for 14 days.
+
+A run only passes if the reports prove it: missing, damaged or invalid scores fail the gate even when every test passed.
 
 ### Docker
 

@@ -1,112 +1,78 @@
-"""Build a Markdown summary of a test run, for people reviewing a pull request."""
-import xml.etree.ElementTree as ET
-from pathlib import Path
-
-from src.quality_gate import check_quality, evaluate_class_quality
+"""Turn a quality report into Markdown for people reviewing a pull request."""
 
 MAX_FAILED_TESTS = 20
+PARTIAL_NOTE = "Only some tests were selected, so accuracy may not have been checked."
 
 
-def read_test_results(path: Path) -> tuple[dict[str, int], list[str]]:
-    """Return the number of tests by outcome, and the names of failed tests."""
-    counts = {"passed": 0, "failed": 0, "skipped": 0}
-    failed = []
-    for case in ET.parse(path).iter("testcase"):
-        if case.find("failure") is not None or case.find("error") is not None:
-            counts["failed"] += 1
-            failed.append(f"{case.get('classname')}::{case.get('name')}")
-        elif case.find("skipped") is not None:
-            counts["skipped"] += 1
-        else:
-            counts["passed"] += 1
-    return counts, failed
+def build_summary(report: dict) -> str:
+    """Describe the value returned by build_quality_report."""
+    passed = report["gate"]["result"] == "PASSED"
+    lines = [f"## {'✅ Passed' if passed else '❌ Failed'}: {report['suite']} suite", ""]
 
+    if report["partial"]:
+        lines += [f"⚠️ {PARTIAL_NOTE}", ""]
 
-def build_summary(
-    suite: str,
-    passed: bool,
-    tests: tuple[dict[str, int], list[str]] | None,
-    evaluations: list[tuple[dict, dict]],
-    thresholds: dict,
-) -> str:
-    """
-    Args:
-        suite: Name of the test suite.
-        passed: Whether the test run as a whole succeeded.
-        tests: The value returned by read_test_results, or None without a report.
-        evaluations: A (report, baseline) pair for each evaluated dataset.
-        thresholds: Contents of configs/quality_thresholds.json.
-    """
-    lines = [f"## {'✅ Passed' if passed else '❌ Failed'}: {suite} suite", ""]
+    tests = report["tests"]
+    if tests:
+        counts = [f"{tests[outcome]} {outcome}" for outcome in ("passed", "failed", "skipped")]
+        lines += [", ".join(counts), ""]
 
-    if tests is None:
-        lines += ["The tests did not produce a report.", ""]
-    else:
-        counts, failed = tests
-        lines += [", ".join(f"{n} {outcome}" for outcome, n in counts.items()), ""]
-        if failed:
-            shown = failed[:MAX_FAILED_TESTS]
-            if len(failed) > len(shown):
-                shown.append(f"... and {len(failed) - len(shown)} more")
-            lines += ["**Failed tests**", "", "```text", *shown, "```", ""]
+    if report["gate"]["problems"]:
+        problems = [f"- ❌ {problem}" for problem in report["gate"]["problems"]]
+        lines += ["**Problems**", "", *problems, ""]
 
-    if not evaluations:
-        lines += ["No accuracy scores were produced.", ""]
-    for report, baseline in evaluations:
-        lines += _describe_evaluation(report, baseline, thresholds)
+    if tests and tests["failed_names"]:
+        shown = tests["failed_names"][:MAX_FAILED_TESTS]
+        hidden = len(tests["failed_names"]) - len(shown)
+        if hidden:
+            shown = [*shown, f"... and {hidden} more"]
+        lines += ["**Failed tests**", "", "```text", *shown, "```", ""]
+
+    for evaluation in report["evaluations"]:
+        lines += _describe_evaluation(evaluation, report["thresholds"])
     return "\n".join(lines)
 
 
-def _describe_evaluation(report: dict, baseline: dict, thresholds: dict) -> list[str]:
-    lines = [f"### Accuracy: {report['dataset']}", ""]
+def _describe_evaluation(evaluation: dict, thresholds: dict) -> list[str]:
+    if "metrics" not in evaluation:  # the scores were unusable; see the problems
+        return []
+
+    baseline = evaluation["baseline"]
+    lines = [f"### Accuracy: {evaluation['dataset']}", ""]
     changed = [
         f"`{name}` is {value}, the baseline used {baseline['settings'].get(name)}"
-        for name, value in report["settings"].items()
+        for name, value in evaluation["settings"].items()
         if value != baseline["settings"].get(name)
     ]
     if changed:
         lines += [f"⚠️ Settings differ: {'; '.join(changed)}", ""]
 
-    try:
-        problems = check_quality(report, baseline, thresholds)
-    except ValueError as error:
-        return [*lines, f"❌ Not compared: {error}", ""]
-
-    max_drop = thresholds["max_drop"]
-    minimum = thresholds.get("min_score", {})
     lines += [
         "| Metric | Baseline | Current | Change | Allowed drop | Minimum |",
         "|---|---|---|---|---|---|",
     ]
     for name, expected in baseline["metrics"].items():
-        actual = report["metrics"][name]
+        actual = evaluation["metrics"].get(name)
+        change = "" if actual is None else f"{actual - expected:+.4f}"
         lines.append(
-            f"| {name} | {expected:.4f} | {actual:.4f} | {actual - expected:+.4f} "
-            f"| {max_drop.get(name, 'not gated')} | {minimum.get(name, '')} |"
+            f"| {name} | {expected:.4f} | {_score(actual)} | {change} "
+            f"| {thresholds['max_drop'].get(name, 'not gated')} "
+            f"| {thresholds.get('min_score', {}).get(name, '')} |"
         )
 
-    if "critical_classes" in thresholds:
-        results = evaluate_class_quality(
-            report["classes"], baseline["classes"], thresholds["critical_classes"]
-        )
+    if evaluation["critical_classes"]:
         lines += [
             "",
             "| Critical class | Objects | Baseline recall | Current recall | Status |",
             "|---|---|---|---|---|",
         ]
-        for name, result in results.items():
-            current = report["classes"].get(name, {})
+        for name, result in evaluation["critical_classes"].items():
             lines.append(
-                f"| {name} | {current.get('support', 0)} "
-                f"| {_recall(baseline['classes'].get(name))} | {_recall(current)} "
-                f"| {result.status.value} |"
+                f"| {name} | {result['support']} | {_score(result['baseline_recall'])} "
+                f"| {_score(result['recall'])} | {result['status']} |"
             )
-
-    lines.append("")
-    if problems:
-        lines += ["**Problems**", "", *(f"- ❌ {problem}" for problem in problems), ""]
-    return lines
+    return [*lines, ""]
 
 
-def _recall(scores: dict | None) -> str:
-    return f"{scores['recall']:.4f}" if scores else "none"
+def _score(value: float | None) -> str:
+    return "none" if value is None else f"{value:.4f}"
