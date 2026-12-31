@@ -89,7 +89,7 @@ python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must
 
 ### Test suites
 
-`run_tests.sh` runs the same way locally and in Docker. It writes a JUnit XML report and a log to `reports/`.
+`run_tests.sh` runs the same way locally and in Docker. It writes a JUnit XML report, a log and a Markdown summary to `reports/`.
 
 | Command | Runs |
 |---|---|
@@ -124,7 +124,7 @@ See [docs/docker.md](docs/docker.md) for a comparison of local and Docker result
 
 ### CI
 
-Every pull request to `main` builds the Docker image and runs the smoke suite, a required check on `main`. The whole job takes about 1.5 minutes, of which the suite takes 13 seconds.
+Every pull request to `main` builds the Docker image and runs the smoke suite, a required check on `main`. The whole job takes about 1.5 minutes, of which the suite takes 13 seconds. The scores are posted as a comment on the pull request.
 
 The gate was tried on one valid change and two deliberately bad ones. GitHub blocked both bad ones from merging:
 
@@ -173,7 +173,7 @@ To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) 
 - [x] Latency, FPS, CPU and RAM benchmarks with a JSON report
 - [x] CPU Docker image and one test command shared by local runs and CI
 - [x] GitHub Actions quality gate, required on each PR
-- [ ] Metrics summary on each PR
+- [x] Metrics summary on each PR
 
 **Optimization**
 - [ ] Docker layer, model and dataset caching

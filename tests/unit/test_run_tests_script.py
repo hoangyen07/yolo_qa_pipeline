@@ -6,10 +6,11 @@ import pytest
 
 from src.paths import PROJECT_ROOT
 
-# Records its arguments. "-m scripts.check_assets" and "-m pytest" can each fail.
+# Records its arguments. Each of the three commands can be told to fail.
 FAKE_PYTHON = """#!/usr/bin/env bash
 printf '%s\\n' "$@" >> "$CALLS"
 if [ "$2" = scripts.check_assets ]; then exit "${ASSETS_EXIT:-0}"; fi
+if [ "$2" = scripts.write_summary ]; then exit "${SUMMARY_EXIT:-0}"; fi
 exit "${PYTEST_EXIT:-0}"
 """
 
@@ -59,7 +60,9 @@ def test_suite_selects_tests_and_report(run, tmp_path, args, suite, markers):
 def test_extra_options_reach_pytest(run):
     _, calls = run("smoke", "-k", "iou and not box")
 
-    assert calls[-2:] == ["-k", "iou and not box"]
+    position = calls.index("-k")
+    assert calls[position + 1] == "iou and not box"
+    assert position < calls.index("scripts.write_summary")
 
 
 @pytest.mark.parametrize("suite", ["nightly", "Smoke", "", "-k"])
@@ -73,9 +76,29 @@ def test_unknown_suite_exits_with_2_and_runs_nothing(run, suite):
 
 @pytest.mark.parametrize("code", [1, 5], ids=["tests_failed", "no_tests_collected"])
 def test_pytest_exit_code_is_kept(run, code):
-    process, _ = run("smoke", PYTEST_EXIT=str(code))
+    process, calls = run("smoke", PYTEST_EXIT=str(code))
 
     assert process.returncode == code
+    assert calls[calls.index("--exit-code") + 1] == str(code)
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_summary_error_does_not_change_the_result(run, code):
+    process, _ = run("smoke", PYTEST_EXIT=str(code), SUMMARY_EXIT="3")
+
+    assert process.returncode == code
+    assert "Could not write summary.md" in process.stderr
+
+
+def test_results_of_an_earlier_run_are_removed(run, tmp_path):
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    for name in ("smoke.xml", "metrics-smoke.json", "summary.md"):
+        (reports / name).touch()
+
+    run("smoke")
+
+    assert list(reports.iterdir()) == []
 
 
 def test_missing_assets_stop_the_run(run):
