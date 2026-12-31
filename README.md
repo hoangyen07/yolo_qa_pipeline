@@ -6,7 +6,7 @@ A change to a detection model can pass every unit test and still make the model 
 
 **Target:** a pass/fail verdict with a metrics report on every PR, in 4 minutes or less.
 
-> **Status: in development.** Inference, detection metrics, dataset checks and the accuracy gate run locally today. The components below are the target design; the [roadmap](#roadmap) shows what is built.
+> **Status: in development.** Inference, detection metrics, dataset checks and the accuracy and performance gates run locally today. The components below are the target design; the [roadmap](#roadmap) shows what is built.
 
 ## How it works
 
@@ -87,6 +87,13 @@ python -m scripts.evaluate_model --dataset golden  # checks the labels first
 python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must fail
 ```
 
+Measure speed and resource use ([results](docs/performance.md)). Normal `pytest` runs skip these tests:
+
+```bash
+pytest -m perf    # 100 inferences
+pytest -m stress  # 60 seconds of constant load
+```
+
 ## Project structure
 
 ```text
@@ -119,7 +126,7 @@ python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must
 - [x] Label validation and mAP regression tests
 
 **Automation**
-- [ ] Latency, FPS, CPU and RAM benchmarks with a JSON report
+- [x] Latency, FPS, CPU and RAM benchmarks with a JSON report
 - [ ] CPU Docker image and one test command shared by local runs and CI
 - [ ] GitHub Actions quality gate with a metrics summary on each PR
 
@@ -131,6 +138,6 @@ python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must
 
 ## Tech stack
 
-**In use:** Python, PyTorch, Ultralytics YOLO26, pytest
+**In use:** Python, PyTorch, Ultralytics YOLO26, pytest, psutil
 
-**Planned:** psutil, Docker, GitHub Actions, ONNX
+**Planned:** Docker, GitHub Actions, ONNX

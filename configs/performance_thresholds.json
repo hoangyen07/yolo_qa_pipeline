@@ -1,0 +1,24 @@
+{
+  "benchmark": {
+    "warmup_iterations": 10,
+    "iterations": 100,
+    "sample_interval_s": 0.1,
+    "limits": {
+      "p95_ms": {"max": 50},
+      "fps": {"min": 20},
+      "rss_peak_mb": {"max": 1024},
+      "rss_growth_mb": {"max": 50}
+    }
+  },
+  "stress": {
+    "warmup_iterations": 10,
+    "duration_s": 60,
+    "sample_interval_s": 0.5,
+    "limits": {
+      "p95_ms": {"max": 50},
+      "p50_drift_percent": {"max": 25},
+      "rss_peak_mb": {"max": 1024},
+      "rss_growth_mb": {"max": 50}
+    }
+  }
+}
