@@ -42,8 +42,8 @@ def run(tmp_path):
 
 
 @pytest.mark.parametrize("args, suite, markers", [
-    ([], "smoke", "not (regression or perf or stress)"),
-    (["smoke"], "smoke", "not (regression or perf or stress)"),
+    ([], "smoke", "smoke or not (regression or perf or stress)"),
+    (["smoke"], "smoke", "smoke or not (regression or perf or stress)"),
     (["full"], "full", "not (perf or stress)"),
     (["performance"], "performance", "perf"),
     (["stress"], "stress", "stress"),

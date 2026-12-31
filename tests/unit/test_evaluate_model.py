@@ -7,8 +7,8 @@ from scripts.evaluate_model import DatasetError, check_golden, evaluate
 
 
 def test_unknown_dataset_raises_error():
-    with pytest.raises(ValueError, match="Unknown dataset: smoke"):
-        evaluate("smoke")
+    with pytest.raises(ValueError, match="Unknown dataset: nightly"):
+        evaluate("nightly")
 
 
 def test_missing_golden_images_stop_the_evaluation(tmp_path):
@@ -25,7 +25,8 @@ def test_damaged_golden_dataset_stops_the_evaluation(tmp_path):
         check_golden(tmp_path)
 
 
-def test_golden_is_checked_before_the_model_is_loaded(tmp_path, monkeypatch):
+@pytest.mark.parametrize("dataset", ["golden", "smoke"])
+def test_golden_is_checked_before_the_model_is_loaded(tmp_path, monkeypatch, dataset):
     def fail_to_load(path):
         pytest.fail("The model must not be loaded")
 
@@ -33,4 +34,4 @@ def test_golden_is_checked_before_the_model_is_loaded(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluate_model, "load_model", fail_to_load)
 
     with pytest.raises(DatasetError):
-        evaluate("golden")
+        evaluate(dataset)

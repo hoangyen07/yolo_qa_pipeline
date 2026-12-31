@@ -6,6 +6,7 @@ golden dataset is damaged.
 Usage:
     python -m scripts.evaluate_model
     python -m scripts.evaluate_model --dataset golden
+    python -m scripts.evaluate_model --dataset smoke
     python -m scripts.evaluate_model --imgsz 160
     python -m scripts.evaluate_model --save-baseline
     python -m scripts.evaluate_model --save-baseline --reason "why it may drop"
@@ -37,7 +38,7 @@ from src.quality_gate import (
 
 OUTPUT_DIR = ARTIFACTS_DIR / "evaluation"
 
-DATASETS = ("coco128", "golden")
+DATASETS = ("smoke", "golden", "coco128")  # smoke is part of golden
 IMAGE_SIZE = 640
 BATCH_SIZE = 4  # fixed, because padding depends on it and shifts the scores
 
@@ -79,15 +80,21 @@ def evaluate(
     """
     if dataset not in DATASETS:
         raise ValueError(f"Unknown dataset: {dataset}")
-    if dataset == "golden":
+    if dataset != "coco128":
         check_golden(GOLDEN_DIR)
 
     model = load_model(model_path)
     dataset_info = {"dataset": dataset}
     data = nullcontext("coco128.yaml")  # built into Ultralytics, has no version
-    if dataset == "golden":
-        dataset_info["dataset_version"] = load_manifest(GOLDEN_DIR)["version"]
-        data = temporary_yolo_dataset(GOLDEN_DIR, model.names)
+    if dataset != "coco128":
+        manifest = load_manifest(GOLDEN_DIR)
+        dataset_info["dataset_version"] = manifest["version"]
+        image_ids = [
+            entry["id"]
+            for entry in manifest["images"]
+            if dataset == "golden" or entry["smoke"]
+        ]
+        data = temporary_yolo_dataset(GOLDEN_DIR, model.names, image_ids)
 
     with data as config:
         results = model.val(

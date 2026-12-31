@@ -93,8 +93,8 @@ python -m scripts.evaluate_model --imgsz 160       # deliberate regression, must
 
 | Command | Runs |
 |---|---|
-| `./run_tests.sh` or `./run_tests.sh smoke` | Unit, data, functional and integration tests |
-| `./run_tests.sh full` | Smoke, plus accuracy against the baselines |
+| `./run_tests.sh` or `./run_tests.sh smoke` | Unit, data, functional and integration tests, and accuracy on the 16 smoke images |
+| `./run_tests.sh full` | Smoke, plus accuracy on the golden set and COCO128 |
 | `./run_tests.sh performance` | 100 inferences: latency, FPS, CPU and memory ([results](docs/performance.md)) |
 | `./run_tests.sh stress` | 60 seconds of constant load |
 
@@ -121,6 +121,10 @@ The `full` suite also needs COCO128. Ultralytics keeps it in `../datasets` by de
 ```
 
 See [docs/docker.md](docs/docker.md) for a comparison of local and Docker results.
+
+### CI
+
+Every pull request to `main` builds the Docker image and runs the smoke suite. To reproduce a result, run `./run_tests.sh smoke`. See [docs/ci.md](docs/ci.md) for the checks, limits and how the gate is verified.
 
 ## Project structure
 

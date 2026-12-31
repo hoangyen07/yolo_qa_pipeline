@@ -147,7 +147,8 @@ def check_quality(report: dict, baseline: dict, thresholds: dict) -> list[str]:
     """
     Compare an evaluation report with a baseline from the same dataset.
 
-    Critical classes are checked too if the thresholds define them. Classes with
+    Minimum scores and critical classes are checked too if the thresholds define
+    them. Unlike the baseline, a minimum never moves with the model. Classes with
     too few objects are not failures; evaluate_class_quality reports them.
 
     Raises:
@@ -164,6 +165,11 @@ def check_quality(report: dict, baseline: dict, thresholds: dict) -> list[str]:
     failures = find_regressions(
         report["metrics"], baseline["metrics"], thresholds["max_drop"]
     )
+    for name, minimum in thresholds.get("min_score", {}).items():
+        actual = report["metrics"].get(name, math.nan)
+        if not actual >= minimum:
+            failures.append(f"{name}: {actual:.4f} is below the minimum {minimum:.4f}")
+
     if "critical_classes" in thresholds:
         class_results = evaluate_class_quality(
             report["classes"], baseline.get("classes", {}), thresholds["critical_classes"]

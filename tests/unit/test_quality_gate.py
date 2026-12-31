@@ -147,3 +147,13 @@ def test_baseline_for_a_new_dataset_version_needs_a_reason(baseline_path):
 
     assert save_baseline(baseline_path, report, THRESHOLDS, "Fixed labels") == []
     assert load_json(baseline_path) == {**report, "reason": "Fixed labels"}
+
+
+@pytest.mark.parametrize("score, passes", [(0.45, True), (0.449, False)])
+def test_minimum_score_applies_even_without_a_regression(score, passes):
+    """The baseline may have dropped too, so comparing with it is not enough."""
+    thresholds = {**THRESHOLDS, "min_score": {"map50": 0.45}}
+
+    failures = check_quality(make_report(score), make_report(score), thresholds)
+
+    assert (failures == []) is passes
